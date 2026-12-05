@@ -1,8 +1,5 @@
 import type { MusicPreferences, RecommendationsResponse } from "./recommendation-api";
 
-export const GENRES = ["pop", "rock", "classic rock", "synth-pop", "r&b", "hip-hop", "indie", "jazz", "funk", "progressive rock", "electronic", "ballad", "v-pop", "k-pop"];
-export const MOODS = ["chill", "happy", "sad", "romantic", "energetic", "party", "focus", "relax"];
-export const LANGUAGES = ["vi", "en", "ko", "ja", "other"];
 const LABELS: Record<string, string> = {
   vi: "Tiếng Việt", en: "Tiếng Anh", ko: "Tiếng Hàn", ja: "Tiếng Nhật", other: "Khác",
   chill: "Chill", happy: "Vui vẻ", sad: "Buồn", romantic: "Lãng mạn",
@@ -21,11 +18,6 @@ export function emptyRecommendationMessage(data: RecommendationsResponse): { tit
   };
 }
 
-export function preferenceSearchQuery(prefs: MusicPreferences): string {
-  if (prefs.artists.length) return prefs.artists.join(" ");
-  const moods: Record<string, string> = { sad: "nhạc buồn", happy: "nhạc vui", chill: "chill", romantic: "nhạc tình", energetic: "sôi động", focus: "tập trung", relax: "thư giãn", party: "party" };
-  const parts = [...prefs.moods.map(value => moods[value] ?? value), ...prefs.genres];
-  if (prefs.languages.includes("vi")) parts.push("Việt Nam");
-  else if (prefs.languages.includes("en")) parts.push("English");
-  return parts.join(" ") || "nhạc Việt";
+export function preferenceSearchQuery(artists: string[]): string {
+  return artists.join(" ") || "nhạc Việt";
 }

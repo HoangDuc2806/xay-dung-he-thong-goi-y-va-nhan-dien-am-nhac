@@ -1,3 +1,6 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = { reactStrictMode: true };
+const nextConfig = (phase) => ({
+  reactStrictMode: true,
+  distDir: phase === "phase-development-server" ? ".next" : ".next-production",
+});
 export default nextConfig;

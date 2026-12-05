@@ -16,10 +16,8 @@ describe("recommendation states", () => {
   it("only reports an empty catalog for the explicit empty state", () => {
     expect(emptyRecommendationMessage({ ...response, status: "empty_catalog", catalog_size: 0 }).title).toBe("Kho gợi ý chưa có bài hát");
   });
-  it("provides a direct Spotify search for a missing artist or selected mood/language", () => {
-    expect(preferenceSearchQuery({ ...emptyPreferences(), artists: ["bray"] })).toBe("bray");
-    const query = preferenceSearchQuery({ ...emptyPreferences(), moods: ["sad"], languages: ["vi"] });
-    expect(query).toContain("nhạc buồn");
-    expect(query).toContain("Việt Nam");
+  it("provides a Spotify search from artist preferences or the default search", () => {
+    expect(preferenceSearchQuery(["bray"])).toBe("bray");
+    expect(preferenceSearchQuery([])).toBe("nhạc Việt");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeMonoWav } from "./recording-wav";
+import { encodeMonoWav, recordingWarning } from "./recording-wav";
 
 describe("microphone PCM WAV upload", () => {
   it("writes a decodable mono 16-bit PCM header and bounds sample amplitudes", () => {
@@ -20,5 +20,13 @@ describe("microphone PCM WAV upload", () => {
   });
   it("rejects an invalid sample rate", () => {
     expect(() => encodeMonoWav(new Float32Array(1), 0)).toThrow();
+  });
+  it("flags only very low levels and sustained clipping", () => {
+    expect(recordingWarning(new Float32Array(500).fill(0.002))).toContain("rất nhỏ");
+    const normal = new Float32Array(500).fill(0.1);
+    normal[0] = 1;
+    expect(recordingWarning(normal)).toBe("");
+    normal.fill(1, 0, 5);
+    expect(recordingWarning(normal)).toContain("vỡ tiếng");
   });
 });

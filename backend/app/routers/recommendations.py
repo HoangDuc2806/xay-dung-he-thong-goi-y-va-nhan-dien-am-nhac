@@ -10,13 +10,14 @@ from app.core.auth import AuthContext, get_auth_context
 from app.core.config import Settings, get_settings
 from app.core.supabase import SupabaseRestClient, get_user_supabase
 from app.services.recommendation import artist_key, artist_names, track_key, track_artist_keys, rank_recommendations, similar_tracks, catalog_coverage, has_interests
-from app.services.collaborative import load_model, rank_collaborative
+from app.services.collaborative import PROJECT_METHODS, load_model, rank_collaborative
 from app.services.listenbrainz_profile import recent_profile
 from app.services import discovery_cache, musicbrainz_metadata
 from app.services.release_metadata import verified_releases
 
 router=APIRouter(prefix="/api/recommendations",tags=["Recommendations"])
 logger = logging.getLogger(__name__)
+RecommendationMethod = Literal["item_knn", "content_based", "user_knn", "hybrid", "ai_based"]
 
 class Preferences(BaseModel):
     model_config=ConfigDict(extra="forbid")
@@ -49,6 +50,11 @@ def public_preferences(row:dict)->dict:
     # Database ownership belongs to the auth context, never to the editable form.
     values={name:row[name] for name in Preferences.model_fields if name in row}
     return Preferences.model_validate(values).model_dump()
+
+
+def ranking_preferences(preferences: dict) -> dict:
+    return {**preferences, "genres": [], "moods": [], "languages": []}
+
 
 async def current_preferences(db:SupabaseRestClient,uid:str)->dict:
     rows=await db.select("user_music_preferences",select=PREFERENCE_FIELDS,
@@ -117,7 +123,7 @@ async def save_preferences(preferences:Preferences,context:AuthContext=Depends(g
 
 @router.get("")
 async def recommendations(limit:int=Query(24,ge=1,le=48),browse:bool=Query(False),
-                          method:Literal["item_knn","content_based","hybrid"]=Query("hybrid"),
+                          method:RecommendationMethod=Query("hybrid"),
                           expand_metadata: bool = Query(False),
                           liked_track_id: UUID | None = Query(None),
                           listenbrainz_user:str|None=Query(None,min_length=1,max_length=64,pattern=r"^[^/\\?#\x00-\x1f]+$"),
@@ -160,29 +166,42 @@ async def recommendations(limit:int=Query(24,ge=1,le=48),browse:bool=Query(False
         new_candidates = {track_key(row) for row in merged} - prior_keys
     catalog = merged
     feedback = merge_feedback(feedback, cached_feedback, aliases)
-    ranking_prefs={**prefs,"genres":[],"moods":[],"languages":[],"artists":[]} if browse else prefs
+    ranking_prefs=ranking_preferences(prefs)
+    if browse:
+        ranking_prefs["artists"] = []
     ranking_feedback=[row for row in feedback if row.get("action") in ("dislike","skip")] if browse else feedback
-    model=load_model(settings.recommendation_model_path) if settings.recommendation_model_path else None
+    model=await asyncio.to_thread(load_model, settings.recommendation_model_path) if settings.recommendation_model_path else None
     profile=await recent_profile(listenbrainz_user.strip()) if listenbrainz_user and not browse else None
+    history=profile["counts"] if profile else None
     if browse:
         items=rank_recommendations(catalog,ranking_prefs,ranking_feedback,limit,diversify=False)
         algorithm,matched_seeds="catalog",0
     else:
         items,algorithm,matched_seeds=await asyncio.to_thread(rank_collaborative,catalog,ranking_prefs,ranking_feedback,model,limit,
-                                                       history=profile["counts"] if profile else None,method=method)
+                                                       history=history,method=method)
+        if not items and ranking_prefs["artists"] and any(row["status"] == "unavailable" for row in metadata_lookup):
+            ranking_prefs["artists"] = []
+            items,algorithm,matched_seeds=await asyncio.to_thread(rank_collaborative,catalog,ranking_prefs,ranking_feedback,model,limit,
+                                                           history=history,method=method)
     if browse:
         actions={str(row["track_id"]):row.get("action") for row in feedback}
         for item in items:item["feedback_action"]=actions.get(str(item["id"]))
-    status="empty_catalog" if not catalog else "no_matches" if not items else "personalized" if has_interests(prefs,feedback) else "discovery"
+    status="empty_catalog" if not catalog else "no_matches" if not items else "personalized" if has_interests(ranking_prefs,feedback) else "discovery"
     if browse and items:status="discovery"
     if algorithm=="popularity" and items:status="discovery"
-    if algorithm in ("item_knn","content_based","hybrid") and items:status="personalized"
+    if algorithm in (*PROJECT_METHODS, "item_knn") and items:status="personalized"
     manifest=model.get("manifest",{}) if model else {}
+    results = manifest.get("evaluation", {})
+    evaluation = None
+    if "evaluation_protocol" in manifest and all(key in results for key in ("test_users", *PROJECT_METHODS)):
+        evaluation = {"test_users": results["test_users"], "tracks": manifest["items"],
+                      "methods": {key: results[key] for key in PROJECT_METHODS}}
     return {"source":"independent_catalog","preferences":prefs,
             "metadata_lookup": metadata_lookup,
             "new_candidates": len(new_candidates),
             "new_in_top_10": sum(track_key(row) in new_candidates for row in items[:10]),
             "items":items,"status":status,"view":"catalog" if browse else "personalized",**catalog_coverage(catalog,prefs),
+            "evaluation": evaluation,
             "model":{"loaded":bool(model),"algorithm":algorithm,"trained_users":manifest.get("users",0),
                      "requested_method":method,"available_methods":model.get("methods",["item_knn"]) if model else [],
                      "trained_items":manifest.get("items",0),"matched_seeds":matched_seeds,
@@ -238,7 +257,7 @@ async def search_metadata(value: MetadataSearch, context: AuthContext = Depends(
 
 @router.get("/similar/{track_id}")
 async def similar(track_id:UUID,limit:int=Query(12,ge=1,le=30),
-                 method:Literal["item_knn","content_based","hybrid"]=Query("item_knn"),
+                 method:RecommendationMethod=Query("item_knn"),
                  _context:AuthContext=Depends(get_auth_context),db:SupabaseRestClient=Depends(get_user_supabase),settings:Settings=Depends(get_settings)):
     uid = str(_context.user.id)
     catalog, (cached, local), prefs, feedback = await asyncio.gather(
@@ -250,7 +269,8 @@ async def similar(track_id:UUID,limit:int=Query(12,ge=1,le=30),
     seed=next((x for x in entries if str(x["id"])==seed_id),None)
     if not seed:raise HTTPException(status_code=404,detail="Bài hát không có trong catalog.")
     feedback = merge_feedback(feedback, local, aliases)
-    model=load_model(settings.recommendation_model_path) if settings.recommendation_model_path else None
+    prefs = ranking_preferences(prefs)
+    model=await asyncio.to_thread(load_model, settings.recommendation_model_path) if settings.recommendation_model_path else None
     if model:
         feedback=[row for row in feedback if row.get("action") in ("dislike","skip") and str(row["track_id"])!=seed_id]+[{"track_id":seed_id,"action":"like"}]
         items,algorithm,_=await asyncio.to_thread(rank_collaborative,entries,prefs,feedback,model,limit,method=method)

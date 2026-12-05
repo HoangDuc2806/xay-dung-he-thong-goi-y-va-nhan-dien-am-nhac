@@ -22,7 +22,20 @@ export function encodeMonoWav(samples: Float32Array, sampleRate: number): ArrayB
   return buffer;
 }
 
-export async function recordingToWav(blob: Blob): Promise<File> {
+export function recordingWarning(samples: Float32Array): string {
+  let clipped = 0, energy = 0, peak = 0;
+  for (const sample of samples) {
+    const amplitude = Math.abs(sample);
+    peak = Math.max(peak, amplitude);
+    energy += sample * sample;
+    if (amplitude >= 0.995) clipped++;
+  }
+  if (samples.length && clipped / samples.length >= 0.005) return "Bản thu có dấu hiệu vỡ tiếng. Hãy giảm âm lượng loa rồi thử lại.";
+  if (peak <= 0.018 || (peak <= 0.07 && energy / samples.length <= 0.007 ** 2)) return "Bản thu rất nhỏ. Hãy đưa loa điện thoại gần micro hơn rồi thử lại.";
+  return "";
+}
+
+export async function recordingToWav(blob: Blob) {
   const context = new AudioContext();
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
@@ -35,7 +48,9 @@ export async function recordingToWav(blob: Blob): Promise<File> {
     source.connect(offline.destination);
     source.start();
     const mono = await offline.startRendering();
-    return new File([encodeMonoWav(mono.getChannelData(0), rate)], `ghi-am-${Date.now()}.wav`, { type: "audio/wav" });
+    const samples = mono.getChannelData(0);
+    const file = new File([encodeMonoWav(samples, rate)], `ghi-am-${Date.now()}.wav`, { type: "audio/wav" });
+    return { file, warning: recordingWarning(samples) };
   } finally {
     await context.close().catch(() => undefined);
   }

@@ -1,6 +1,6 @@
-"""Item-based collaborative filtering over independent ListenBrainz data.
+"""Recommendation algorithms over independent ListenBrainz data.
 
-The deployed JSON contains song metadata/neighbours, never listener identities.
+The deployed JSON contains public song metadata and model vectors, never listener identities.
 No Spotify SDK events, listening_history, audio or user profiles enter this model.
 """
 from __future__ import annotations
@@ -16,6 +16,19 @@ from uuid import NAMESPACE_URL, uuid5
 
 from app.services.recommendation import artist_key, track_artist_keys, track_key, rank_recommendations, eligible_catalog
 from app.services.content_recommendation import catalog_content_graph
+from app.services.recommendation_models import RecommendationModels
+
+
+PROJECT_METHODS = ("content_based", "user_knn", "hybrid", "ai_based")
+METHOD_REASONS = {
+    "item_knn": "Bài này thường được nghe cùng những bài bạn thích",
+    "content_based": "Tương đồng về nghệ sĩ, album, thể loại hoặc thẻ nhạc",
+    "user_knn": "Được nghe bởi những người có gu tương đồng với hồ sơ của bạn",
+    "hybrid": "Kết hợp hành vi nghe và độ tương đồng nội dung",
+    "ai_based": "Gần với gu của bạn trong không gian vector học từ lượt nghe",
+    "metadata": "Phù hợp với sở thích đã lưu",
+    "popularity": "Được nhiều người nghe trong mẫu ListenBrainz",
+}
 
 
 def recording_key(title: str, artist: str) -> str:
@@ -57,8 +70,10 @@ def _read_model(path: str, modified: int) -> dict | None:
             raise ValueError("Unsupported recommender artifact")
         if not isinstance(value.get("neighbors"), dict) or not isinstance(value.get("items"), list):
             raise ValueError("Invalid recommender artifact")
+        if "learned_models" in value:
+            value["_learned"] = RecommendationModels(value["learned_models"])
         return value
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, KeyError):
         logging.getLogger(__name__).warning("Recommendation model unavailable or invalid: %s", path)
         return None
 
@@ -81,27 +96,42 @@ def profile_scores(model: dict, profile: dict[str, float]) -> dict[str, float]:
     return dict(scores)
 
 
-def model_scores(model: dict, profile: dict[str, float], method="item_knn", *, candidates=None) -> dict[str, float]:
+def model_scores(model: dict, profile: dict[str, float], method="item_knn", *, candidates=None,
+                 exclude_listener=None) -> dict[str, float]:
+    return score_method(model, profile, method, candidates=candidates, exclude_listener=exclude_listener)[0]
+
+
+def score_method(model, profile, method, *, candidates=None, exclude_listener=None):
     def eligible(scores):
         if candidates is None:
             return scores
         return {key: score for key, score in scores.items() if key in candidates}
 
     if method == "item_knn":
-        return eligible(profile_scores(model, profile))
+        return eligible(profile_scores(model, profile)), method
+    learned = model.get("_learned")
+    if method in ("user_knn", "ai_based"):
+        scores = learned.scores(profile, method, candidates=candidates, exclude_listener=exclude_listener) if learned else {}
+        return scores, method
     content = eligible(profile_scores({"neighbors": model.get("content_neighbors", {})}, profile))
     if method == "content_based":
-        return content
+        return content, method
     if method != "hybrid":
         raise ValueError("Unsupported recommendation method")
-    collaborative = eligible(profile_scores(model, profile))
+    cf_method = "user_knn" if learned else "item_knn"
+    collaborative, _ = score_method(model, profile, cf_method, candidates=candidates, exclude_listener=exclude_listener)
+    if not collaborative:
+        return content, "content_based"
+    if not content:
+        return collaborative, cf_method
+
     def normalize(scores):
         maximum = max(scores.values(), default=0)
         return {key: value/maximum for key, value in scores.items()} if maximum > 0 else {}
     collaborative, content = normalize(collaborative), normalize(content)
     weight = model.get("hybrid_cf_weight", 0.7)
-    return {key: weight * collaborative.get(key, 0) + (1 - weight) * content.get(key, 0)
-            for key in collaborative.keys() | content.keys()}
+    return ({key: weight * collaborative.get(key, 0) + (1 - weight) * content.get(key, 0)
+             for key in collaborative.keys() | content.keys()}, "hybrid")
 
 
 def rank_collaborative(catalog: list[dict], preferences: dict, feedback: list[dict],
@@ -143,16 +173,12 @@ def rank_collaborative(catalog: list[dict], preferences: dict, feedback: list[di
     eligible = eligible_catalog(catalog, preferences, feedback)
     heard_tracks = {track_key(by_id[key]) for key in heard if key in by_id}
     candidate_ids = {str(row["id"]) for row in eligible if track_key(row) not in heard_tracks}
-    scores = model_scores(model, profile, method, candidates=candidate_ids)
-    mode = method if scores else "popularity"
-    if method=="hybrid" and scores:
-        has_cf=bool(candidate_ids.intersection(profile_scores(model,profile)))
-        has_content=bool(candidate_ids.intersection(profile_scores({"neighbors":model.get("content_neighbors",{})},profile)))
-        mode="hybrid" if has_cf and has_content else "item_knn" if has_cf else "content_based"
+    scores, used_method = score_method(model, profile, method, candidates=candidate_ids)
+    mode = used_method if scores else "popularity"
     # Artist preferences express interest, not proof that every song by that
     # artist has already been heard. Keep direct matches as valid candidates.
     direct = {}
-    if artists:
+    if artists and method not in ("user_knn", "ai_based"):
         preferred = [row for row in eligible if track_artist_keys(row) & artists]
         # Include positive feedback tracks so metadata affinity still uses the
         # same profile when the liked track is from another artist.
@@ -195,11 +221,7 @@ def rank_collaborative(catalog: list[dict], preferences: dict, feedback: list[di
         used.add(identity)
         ranked.append({**item, "score": round(scores[key] / maximum, 4),
                        "feedback_action": actions.get(key),
-                       "reasons": ["Nghệ sĩ bạn yêu thích" if favorite else {"item_knn": "Người nghe có gu gần bạn cũng nghe bài này",
-                                    "content_based": "Tương đồng metadata nghệ sĩ, album hoặc thể loại với bài bạn thích",
-                                    "hybrid": "Kết hợp hành vi cùng nghe và độ tương đồng metadata",
-                                    "metadata": "Phù hợp với sở thích đã lưu",
-                                    "popularity": "Được nhiều người nghe trong mẫu ListenBrainz"}[mode]]})
+                       "reasons": ["Nghệ sĩ bạn yêu thích" if key in direct else METHOD_REASONS[mode]]})
         if len(ranked) >= limit:
             break
     return ranked, mode, len(profile)

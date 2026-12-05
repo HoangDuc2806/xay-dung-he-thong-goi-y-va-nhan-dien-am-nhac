@@ -29,7 +29,10 @@ def read_pcm(path: Path, max_seconds=120):
     with wave.open(str(path), "rb") as audio:
         if audio.getnchannels()!=1 or audio.getsampwidth()!=2 or audio.getframerate()!=SAMPLE_RATE:
             raise ValueError("Expected normalized 11025 Hz mono PCM16 WAV")
-        return np.frombuffer(audio.readframes(min(audio.getnframes(), int(max_seconds*SAMPLE_RATE))), dtype="<i2").astype(np.float32)/32768
+        frames = audio.getnframes()
+        if max_seconds is not None:
+            frames = min(frames, int(max_seconds * SAMPLE_RATE))
+        return np.frombuffer(audio.readframes(frames), dtype="<i2").astype(np.float32) / 32768
 
 
 @lru_cache(maxsize=1)

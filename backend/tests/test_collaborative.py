@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings, get_settings
 from app.services.collaborative import listen_metadata, load_model, rank_collaborative, recording_id
 from app.services import listenbrainz_profile
+from app.services.recommendation_models import RecommendationModels
 from tools.train_recommender import fit, evaluate, temporal_split, listen_timestamp
 from tests.test_recommendation_integration import FakeDb, make_app, T1, T2, T3, example_catalog
 
@@ -15,6 +16,41 @@ def tiny_model():
     return {"version": 1, "algorithm": "item-knn-cosine", "items": example_catalog(),
             "neighbors": {T1: [[T2, 0.8], [T3, 0.4]], T2: [[T1, 0.8]], T3: [[T1, 0.4]]},
             "popularity": {T1: 10, T2: 20, T3: 5}, "manifest": {"users": 3, "items": 3}}
+
+
+def test_user_cf_excludes_the_evaluation_listener():
+    models = RecommendationModels({"track_ids": [T1, T2, T3],
+        "listener_vectors": [[[0, 1], [0.9, 0.4]], [[0, 2], [0.5, 0.5]]],
+        "item_factors": [[1.0, 0.0], [0.2, 0.98], [0.95, 0.31]]})
+    scores = models.scores({T1: 1}, "user_knn", candidates={T2, T3}, exclude_listener=0)
+    assert set(scores) == {T3}
+
+
+def test_api_serves_distinct_user_and_ai_rankings_from_same_liked_track(tmp_path):
+    model = tiny_model()
+    model["methods"] = ["content_based", "user_knn", "hybrid", "ai_based", "item_knn"]
+    model["learned_models"] = {"track_ids": [T1, T2, T3],
+        "listener_vectors": [[[0, 1], [0.9, 0.4]], [[0, 2], [0.5, 0.5]]],
+        "item_factors": [[1.0, 0.0], [0.2, 0.98], [0.95, 0.31]]}
+    file = tmp_path / "model.json"
+    file.write_text(json.dumps(model))
+
+    class LikedDb(FakeDb):
+        async def select(self, table, **kwargs):
+            if table == "user_music_feedback":
+                assert kwargs["filters"]["user_id"].startswith("eq.")
+                return [{"track_id": T1, "action": "like"}]
+            return await super().select(table, **kwargs)
+
+    app = make_app(LikedDb())
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, recommendation_model_path=str(file), discovery_cache_path=None)
+    with TestClient(app) as client:
+        for method, first in (("user_knn", T2), ("ai_based", T3)):
+            response = client.get("/api/recommendations", params={"method": method})
+            assert response.status_code == 200
+            payload = response.json()
+            assert payload["model"]["algorithm"] == method
+            assert payload["items"][0]["id"] == first
 
 
 def test_dump_and_api_timestamp_formats():

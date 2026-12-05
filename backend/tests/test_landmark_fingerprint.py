@@ -71,6 +71,30 @@ def test_empty_and_nonmatching_queries():
     assert offset_vote_matches([("abcdef1234567890", 0)], {"a": [("1234567890abcdef", 0)]}) == []
 
 
+def test_vote_buckets_keep_negative_offsets_track_ties_and_one_vote_per_hash():
+    query = [(str(i), 1000 + i) for i in range(16)]
+    early = [(key, time - 63) for key, time in query]
+    late = [(key, time + 63) for key, time in query]
+    assert offset_vote_matches(query + query, {"first": early * 2, "second": late}) == [
+        ("first", 16, 0.5), ("second", 16, 0.5)]
+
+
+def test_saved_postings_match_original_and_stale_cache_is_ignored(tmp_path):
+    import json
+    from app.services.local_recognition import build_posting_cache, load_references, _mapped_index
+    path = tmp_path / "classic.npz"
+    tracks = [{"id": "song"}]
+    points = [(str(i), i * 80) for i in range(20)]
+    np.savez(path, metadata=json.dumps({"version": 1, "tracks": tracks}),
+             hashes_0=[key for key, _ in points], offsets_0=[time for _, time in points],
+             mfcc_0=np.ones((9, 13)))
+    expected = load_references(path).landmark_index.match(points)
+    build_posting_cache(path)
+    stamp = path.stat().st_mtime_ns
+    assert _mapped_index(path, stamp, tracks).match(points) == expected
+    assert _mapped_index(path, stamp+1, tracks) is None
+
+
 def test_query_sampling_is_bounded_and_spans_clip():
     points = [(f"{index:016x}", index * 10) for index in range(2000)]
     sampled = sample_query_points(points)

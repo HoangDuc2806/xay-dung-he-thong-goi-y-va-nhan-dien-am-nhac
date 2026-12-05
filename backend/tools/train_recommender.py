@@ -1,4 +1,4 @@
-"""Train and evaluate item-KNN from an official ListenBrainz JSON-lines dump.
+"""Train and evaluate recommendation methods on an official ListenBrainz dump.
 
 Run from backend: python -m tools.train_recommender --help
 Raw records stay local/ignored. The serving artifact contains no user IDs.
@@ -14,8 +14,9 @@ from pathlib import Path
 import tarfile
 import numpy as np
 
-from app.services.collaborative import listen_metadata, model_scores
+from app.services.collaborative import PROJECT_METHODS, listen_metadata, model_scores
 from app.services.content_recommendation import fit_content
+from app.services.recommendation_models import RecommendationModels
 
 
 def read_dump(path):
@@ -66,8 +67,38 @@ def temporal_split(events, fraction=0.8):
     return [row for row in events if row[2] < cutoff], [row for row in events if row[2] >= cutoff], cutoff
 
 
+def fit_learned_models(events):
+    """Build sparse user vectors and learn low-rank track embeddings from plays."""
+    users = sorted({user for user, _, _ in events})
+    items = sorted({item for _, item, _ in events})
+    user_index = {key: index for index, key in enumerate(users)}
+    item_index = {key: index for index, key in enumerate(items)}
+    matrix = np.zeros((len(users), len(items)), dtype=np.float32)
+    for user, item, _ in events:
+        matrix[user_index[user], item_index[item]] += 1
+    np.log1p(matrix, out=matrix)
+    matrix /= np.maximum(np.linalg.norm(matrix, axis=1, keepdims=True), 1e-8)
+    profiles = []
+    for row in matrix:
+        indices = np.flatnonzero(row)
+        profiles.append([indices.tolist(), row[indices].astype(np.float64).round(6).tolist()])
+
+    # Randomized truncated SVD. Only item factors leave the training process.
+    rank = min(48, *matrix.shape)
+    projection = np.random.default_rng(13).standard_normal((len(items), min(rank + 12, len(items))), dtype=np.float32)
+    basis, _ = np.linalg.qr(matrix @ projection, mode="reduced")
+    for _ in range(2):
+        basis, _ = np.linalg.qr(matrix @ (matrix.T @ basis), mode="reduced")
+    _, singular, right = np.linalg.svd((matrix.T @ basis).T, full_matrices=False)
+    factors = right[:rank].T * np.sqrt(singular[:rank])
+    factors /= np.maximum(np.linalg.norm(factors, axis=1, keepdims=True), 1e-8)
+    artifact = {"track_ids": items, "listener_vectors": profiles,
+                "item_factors": factors.astype(np.float64).round(7).tolist()}
+    return artifact, user_index
+
+
 def evaluate(model, train, test, k=10, *, methods=None, normalize_candidates=False,
-             seed_catalog=None, added_items=frozenset()):
+             seed_catalog=None, added_items=frozenset(), listener_rows=None):
     profiles = defaultdict(Counter)
     for user, item, _ in train:
         profiles[user][item] += 1
@@ -84,7 +115,9 @@ def evaluate(model, train, test, k=10, *, methods=None, normalize_candidates=Fal
             weights = {key: math.log1p(n) for key, n in profiles[user].items()
                        if seed_catalog is None or key in seed_catalog}
             candidates = model["neighbors"].keys() - profiles[user].keys() if normalize_candidates and method == "hybrid" else None
-            scores = model_scores(model, weights, method, candidates=candidates) if method != "popularity" else model["popularity"]
+            exclude = listener_rows.get(user) if listener_rows is not None else None
+            scores = (model_scores(model, weights, method, candidates=candidates, exclude_listener=exclude)
+                      if method != "popularity" else model["popularity"])
             ranked = sorted((key for key in scores if key not in profiles[user]), key=lambda key: (-scores[key], key))[:k]
             hits = sum(key in relevant for key in ranked)
             dcg = sum(1 / math.log2(i+2) for i, key in enumerate(ranked) if key in relevant)
@@ -125,6 +158,23 @@ def tune_hybrid(train, metadata):
     best = max(trials, key=lambda trial: (trial["ndcg@10"], trial["recall@10"]))
     return {"cutoff_utc": datetime.fromtimestamp(cutoff, timezone.utc).isoformat(),
             "selection_metric": "ndcg@10, then recall@10", "selected": best, "trials": trials}
+
+
+def tune_user_hybrid(train, metadata):
+    earlier, validation, cutoff = temporal_split(train, fraction=0.85)
+    artifact, users = fit_learned_models(earlier)
+    ids = artifact["track_ids"]
+    model = {"_learned": RecommendationModels(artifact), "neighbors": dict.fromkeys(ids),
+             "content_neighbors": fit_content([metadata[key] for key in ids])}
+    trials = []
+    for weight in (.25, .5, .7, .85, .95):
+        model["hybrid_cf_weight"] = weight
+        result = evaluate(model, earlier, validation, methods=("hybrid",), normalize_candidates=True,
+                          listener_rows=users)
+        trials.append({"hybrid_cf_weight": weight, **result["hybrid"]})
+    return {"cutoff_utc": datetime.fromtimestamp(cutoff, timezone.utc).isoformat(),
+            "selection_metric": "ndcg@10, then recall@10",
+            "selected": max(trials, key=lambda trial: (trial["ndcg@10"], trial["recall@10"])), "trials": trials}
 
 
 def evaluate_catalog_expansion(train, test, metadata, selection):
@@ -197,17 +247,25 @@ def main():
     train, test = [row for row in events if row[2] < cutoff], [row for row in events if row[2] >= cutoff]
     if not train or not test:
         cli.error("No usable chronological train/test split; choose a larger dump/window")
+    print(f"Selected {len(events):,} listens, {len(users):,} listeners and {len(selected):,} tracks", flush=True)
     baseline = fit(train)
     content_graph = fit_content([metadata[key] for key in sorted(baseline["neighbors"])])
     baseline["content_neighbors"] = content_graph
     baseline_result = evaluate(baseline, train, test)
     tuning = tune_hybrid(train, {key: row for key, row in metadata.items() if metadata_time[key] < cutoff})
     selection = tuning["selected"]
+    print("Training user-based and AI models and tuning the hybrid on earlier validation listens", flush=True)
+    hybrid_tuning = tune_user_hybrid(train, metadata)
+    hybrid_weight = hybrid_tuning["selected"]["hybrid_cf_weight"]
+    learned, listener_rows = fit_learned_models(train)
     evaluation_model = {**fit(train, **selection["fit"]), "content_neighbors": content_graph,
-                        "hybrid_cf_weight": selection["hybrid_cf_weight"]}
-    report = evaluate(evaluation_model, train, test, normalize_candidates=True)
+                        "hybrid_cf_weight": hybrid_weight, "_learned": RecommendationModels(learned)}
+    print("Evaluating the four methods on the same held-out listeners and tracks", flush=True)
+    report = evaluate(evaluation_model, train, test, methods=(*PROJECT_METHODS, "item_knn", "popularity"),
+                      normalize_candidates=True, listener_rows=listener_rows)
     # Refit serving graph on the full selected sample AFTER measuring held-out quality.
     model = fit(events, **selection["fit"])
+    serving_models, _ = fit_learned_models(events)
     digest = hashlib.sha256()
     with args.dump.open("rb") as file:
         for chunk in iter(lambda: file.read(1024*1024), b""):
@@ -219,16 +277,18 @@ def main():
                 "train_events": len(train), "test_events": len(test), "cutoff_utc": datetime.fromtimestamp(cutoff, timezone.utc).isoformat(),
                 "selection": "Train-only top recordings (>=3 listeners), deterministic hashed user sample; identified Spotify submissions excluded",
                 "parameters": {**selection["fit"], "min_pair_users": 2, "weight": "log1p(play_count)",
-                               "hybrid_cf_weight": selection["hybrid_cf_weight"]},
-                "validation": tuning,
+                               "hybrid_cf_weight": hybrid_weight, "user_knn_neighbors": 40,
+                               "ai_model": "randomized truncated SVD, normalized item factors", "ai_factors": 48},
+                "evaluation_protocol": "Chronological train/test split. Same test users and held-out tracks for every method. Exclude seen tracks and each test user's own neighbor vector. Hybrid weight selected on earlier validation only. Metrics evaluate ranking algorithms before app filters and fallbacks.",
+                "validation": tuning, "user_hybrid_validation": hybrid_tuning,
                 "baseline_on_same_test": baseline_result,
                 "evaluation": report,
                 "limitations": ["Small non-representative sample; language/genre coverage is not guaranteed", "Metadata is community supplied", "Unknown users/items need a cold-start fallback", "Not a model trained on this app's Spotify history"]}
     if args.evaluate_catalog_expansion:
         manifest["catalog_expansion"] = evaluate_catalog_expansion(train, test, metadata, selection)
     artifact = {"version": 1, "algorithm": "item-knn-cosine", "manifest": manifest,
-                "methods": ["item_knn", "content_based", "hybrid"], "content_neighbors": content_graph,
-                "hybrid_cf_weight": selection["hybrid_cf_weight"],
+                "methods": [*PROJECT_METHODS, "item_knn"], "content_neighbors": content_graph,
+                "learned_models": serving_models, "hybrid_cf_weight": hybrid_weight,
                 "items": [metadata[key] for key in sorted(model["neighbors"])], **model}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_suffix(".tmp")

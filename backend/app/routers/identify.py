@@ -11,7 +11,7 @@ from time import perf_counter
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.auth import AuthContext, get_auth_context
@@ -43,9 +43,11 @@ class RecognizedTrack(BaseModel):
     musicbrainz_recording_id: str | None = None
     musicbrainz_url: str | None = None
     acoustid_url: str | None = None
-    recognition_method: Literal["acoustid", "mdvn_landmark", "audd", "mfcc_dtw"] = "acoustid"
+    reference_track_id: str | None = None
+    recognition_method: Literal["acoustid", "mdvn_landmark", "audd", "mfcc_dtw", "audio_embedding"] = "acoustid"
 
 class MusicRecognitionResponse(BaseModel):
+    history_saved: bool | None = None
     status: Literal["matched","not_found"]
     message: str
     duration_seconds: int
@@ -53,7 +55,7 @@ class MusicRecognitionResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
-LocalMethod = Literal["landmark", "mfcc_dtw"]
+LocalMethod = Literal["landmark", "mfcc_dtw", "audio_embedding"]
 
 
 class LocalComparisonResult(BaseModel):
@@ -64,6 +66,7 @@ class LocalComparisonResult(BaseModel):
 
 
 class LocalComparisonResponse(BaseModel):
+    history_saved: bool | None = None
     duration_seconds: float
     results: list[LocalComparisonResult]
 
@@ -76,15 +79,20 @@ def _validate_upload(file: UploadFile) -> str:
         raise HTTPException(status_code=415,detail="MIME type không phù hợp với tệp âm thanh.")
     return suffix
 
-async def _save_history(db: SupabaseRestClient, user_id: str, response: MusicRecognitionResponse) -> None:
+async def _save_history(db: SupabaseRestClient, user_id: str, response: MusicRecognitionResponse,
+                        local_results: list[LocalComparisonResult] | None = None) -> bool:
+    tracks = [x.model_dump() for x in response.results]
     try:
         await db.insert("recognition_history",{
             "user_id": user_id, "status":response.status,
             "duration_seconds":response.duration_seconds,
-            "results": [x.model_dump() for x in response.results],
+            "results": tracks if local_results is None else {
+                "results": tracks, "methods": [row.model_dump() for row in local_results]},
         },select="id")
+        return True
     except HTTPException as exc:
         logger.warning("Recognition history not saved; check migration (status=%s)",exc.status_code)
+        return False
 
 async def _fallback_match(wav:Path, db: SupabaseRestClient, settings:Settings | None = None) -> list[RecognizedTrack]:
     import asyncio
@@ -128,7 +136,10 @@ async def recognition_status(
             catalog_available = True
         except HTTPException:
             pass
+    from app.services.audio_embedding import readiness
+    embedding_ready, embedding_message = await asyncio.to_thread(readiness, settings)
     return {"mode": settings.recognition_mode, "algorithm": ALGORITHM, "tools": tools,
+            "audio_embedding_ready": embedding_ready, "audio_embedding_message": embedding_message,
             "local_comparison_ready": Path(settings.recognition_local_bundle).is_file() and Path(settings.recognition_local_evaluation).is_file(),
             "acoustid_configured": bool(settings.acoustid_client_key.strip()),
             "audd_configured": bool(settings.audd_api_token.strip()),
@@ -140,7 +151,7 @@ async def recognition_status(
 async def local_test_audio(file: UploadFile, settings: Settings):
     if Path(file.filename or "").suffix.lower() not in (".wav",".wave"):
         await file.close()
-        raise HTTPException(415,"Thử nghiệm hai thuật toán cần WAV PCM, tối đa 15 giây. Bản ghi micro trên web đã ở định dạng này.")
+        raise HTTPException(415,"Nhận diện nội bộ cần WAV PCM, tối đa 15 giây. Bản ghi micro trên web đã ở định dạng này.")
     with tempfile.TemporaryDirectory(prefix="mdvn-local-") as temp:
         source,normalized=Path(temp)/"upload.wav",Path(temp)/"normalized.wav"
         try:
@@ -163,24 +174,39 @@ async def local_test_audio(file: UploadFile, settings: Settings):
 
 def run_local_methods(wav: Path, settings: Settings, methods: tuple[LocalMethod, ...]):
     from app.services.local_recognition import load_references, candidates, accepted_candidate
+    from app.services.audio_embedding import recognize_embedding, EmbeddingUnavailable
 
     try:
-        references = load_references(settings.recognition_local_bundle)
-        evaluation = json.loads(Path(settings.recognition_local_evaluation).read_text(encoding="utf-8"))
-        thresholds = {method: float(evaluation["results"][method]["threshold"]) for method in methods}
+        classic = [method for method in methods if method != "audio_embedding"]
+        references = load_references(settings.recognition_local_bundle) if classic else []
+        evaluation = json.loads(Path(settings.recognition_local_evaluation).read_text(encoding="utf-8")) if classic else {}
+        thresholds = {method: float(evaluation["results"][method]["threshold"]) for method in classic}
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(503, "Bộ tham chiếu nội bộ chưa sẵn sàng. Chạy prepare_open_audio và evaluate_recognition.") from exc
     tracks = {row["id"]: row for row in references}
     results = []
     for method in methods:
         started = perf_counter()
-        best = accepted_candidate(candidates(wav, references, method), thresholds[method])
+        if method == "audio_embedding":
+            try:
+                ai_references, best = recognize_embedding(wav, settings)
+            except EmbeddingUnavailable as exc:
+                raise HTTPException(503, str(exc)) from exc
+            if classic and {row["id"]: row.get("sha256") for row in references} != {
+                row["id"]: row.get("sha256") for row in ai_references
+            }:
+                raise HTTPException(503, "Kho AI và kho thuật toán khác nhau. Cần lập chỉ mục cùng manifest để so sánh.")
+            if not classic: references = ai_references
+            tracks.update({row["id"]:row for row in ai_references})
+        else:
+            best = accepted_candidate(candidates(wav, references, method), thresholds[method])
         elapsed_ms = round((perf_counter() - started) * 1000, 2)
         track = None
         if best:
             row = tracks[best["id"]]
             track = RecognizedTrack(title=row["title"], artists=[row["artist"]], score=best["score"],
-                                    recognition_method="mdvn_landmark" if method == "landmark" else "mfcc_dtw")
+                                    reference_track_id=best["id"] if row.get("reference_coverage") == "full_recording" else None,
+                                    recognition_method="mdvn_landmark" if method == "landmark" else method)
         results.append(LocalComparisonResult(method=method, track_id=best["id"] if best else None,
                                             track=track, elapsed_ms=elapsed_ms))
     return references, results
@@ -188,41 +214,84 @@ def run_local_methods(wav: Path, settings: Settings, methods: tuple[LocalMethod,
 
 @router.post("/local", response_model=MusicRecognitionResponse)
 async def identify_local(file:UploadFile=File(...),method:LocalMethod=Query("landmark"),
-                         _context:AuthContext=Depends(get_auth_context),settings:Settings=Depends(get_settings)):
-    """Independent small-catalog demo. Never calls AudD/Spotify or writes history."""
+                         context:AuthContext=Depends(get_auth_context),settings:Settings=Depends(get_settings),
+                         save_history:bool=Query(False), db:SupabaseRestClient=Depends(get_user_supabase)):
     async with local_test_audio(file, settings) as (normalized, duration):
         references, measured = await asyncio.to_thread(run_local_methods, normalized, settings, (method,))
     results = [row.track for row in measured if row.track is not None]
     indexed_seconds = max((float(row.get("duration_seconds") or 0) for row in references), default=0)
-    return MusicRecognitionResponse(status="matched" if results else "not_found",results=results,
+    if references and all(row.get("reference_coverage") == "full_recording" for row in references):
+        warnings = [f"Kho thử nghiệm đã lập chỉ mục toàn bộ {len(references)} bản thu. Điểm số thể hiện mức độ khớp."]
+    else:
+        warnings = [f"Kho thử nghiệm gồm {len(references)} bản thu, với đoạn tham chiếu dài tối đa {indexed_seconds:g} giây mỗi bài. Điểm số thể hiện mức độ khớp."]
+    if method == "audio_embedding":
+        warnings.append("CLAP là mô hình embedding đã huấn luyện sẵn. Độ tương đồng không phải xác suất đúng; bài giống phong cách vẫn có thể bị nhầm.")
+    response = MusicRecognitionResponse(status="matched" if results else "not_found",results=results,
         duration_seconds=round(duration),message="Kết quả từ kho thử nghiệm nội bộ." if results else "Chưa khớp bài trong kho thử nghiệm nội bộ.",
-        warnings=[f"Kho thử nghiệm gồm {len(references)} bản nhạc mở, tối đa {indexed_seconds:g} giây đầu mỗi bài. Điểm số thể hiện mức độ khớp."])
+        warnings=warnings)
+    if save_history:
+        response.history_saved = await _save_history(db, str(context.user.id), response, measured)
+    return response
 
 
 @router.post("/local/compare", response_model=LocalComparisonResponse)
-async def compare_local(file: UploadFile = File(...), _context: AuthContext = Depends(get_auth_context),
-                        settings: Settings = Depends(get_settings)):
+async def compare_local(file: UploadFile = File(...), context: AuthContext = Depends(get_auth_context),
+                        save_history: bool = Query(False), db: SupabaseRestClient = Depends(get_user_supabase),
+                        settings: Settings = Depends(get_settings), include_embedding: bool = Query(False)):
     async with local_test_audio(file, settings) as (normalized, duration):
-        _, results = await asyncio.to_thread(run_local_methods, normalized, settings, ("landmark", "mfcc_dtw"))
-    return LocalComparisonResponse(duration_seconds=round(duration, 2), results=results)
+        methods = ("landmark", "mfcc_dtw", "audio_embedding") if include_embedding else ("landmark", "mfcc_dtw")
+        _, results = await asyncio.to_thread(run_local_methods, normalized, settings, methods)
+    comparison = LocalComparisonResponse(duration_seconds=round(duration, 2), results=results)
+    if save_history:
+        matches = [row.track for row in results if row.track is not None and row.method != "audio_embedding"]
+        summary = MusicRecognitionResponse(status="matched" if matches else "not_found",
+            results=matches, duration_seconds=round(duration), message="")
+        comparison.history_saved = await _save_history(db, str(context.user.id), summary, results)
+    return comparison
+
+
+def warm_embedding(settings: Settings):
+    from app.services.audio_embedding import EmbeddingUnavailable, get_encoder, load_index
+    try:
+        load_index(settings)
+        get_encoder(settings.recognition_embedding_model_dir)
+    except EmbeddingUnavailable as exc:
+        logger.warning("Embedding warmup unavailable: %s", exc)
 
 
 @router.get("/local-catalog")
-async def local_catalog(_context:AuthContext=Depends(get_auth_context),settings:Settings=Depends(get_settings)):
-    from app.services.local_recognition import load_references
+async def local_catalog(background_tasks: BackgroundTasks, _context:AuthContext=Depends(get_auth_context),
+                        settings:Settings=Depends(get_settings), method: LocalMethod = Query("landmark"),
+                        preload_embedding: bool = Query(False)):
+    from app.services.local_recognition import load_reference_tracks
+    from app.services.audio_embedding import load_index, EmbeddingUnavailable
     try:
-        references=await asyncio.to_thread(load_references,settings.recognition_local_bundle)
-    except (OSError,ValueError,KeyError) as exc:
+        if method == "audio_embedding":
+            index = await asyncio.to_thread(load_index, settings)
+            references = index[0]["tracks"]
+        else:
+            references=await asyncio.to_thread(load_reference_tracks,settings.recognition_local_bundle)
+    except (OSError,ValueError,KeyError,EmbeddingUnavailable) as exc:
         raise HTTPException(503,"Kho thử nghiệm nội bộ chưa sẵn sàng.") from exc
-    return {"items":[{key:row.get(key) for key in ("id","title","artist","source_url","license","license_url","duration_seconds")} for row in references]}
+    if preload_embedding:
+        background_tasks.add_task(warm_embedding, settings)
+    fields = ("id", "title", "artist", "source_url", "license", "license_url", "duration_seconds",
+              "source_excerpt_start_seconds", "reference_coverage")
+    return {"items": [{key: row.get(key) for key in fields} for row in references]}
+
+def history_row(row: dict) -> dict:
+    details = row.get("results")
+    return {**row, **details} if isinstance(details, dict) else row
+
 
 @router.get("/history")
 async def identification_history(
     context:AuthContext=Depends(get_auth_context),db:SupabaseRestClient=Depends(get_user_supabase)
 ):
-    return await db.select("recognition_history",select="id,status,duration_seconds,results,created_at",
+    rows = await db.select("recognition_history",select="id,status,duration_seconds,results,created_at",
                            filters={"user_id":f"eq.{context.user.id}"},
                            order="created_at.desc",limit=40)
+    return [history_row(row) for row in rows]
 
 @router.get("/{recognition_id}")
 async def identification_detail(
@@ -232,7 +301,7 @@ async def identification_detail(
     rows=await db.select("recognition_history",select="id,status,duration_seconds,results,created_at",
                          filters={"user_id":f"eq.{context.user.id}","id":f"eq.{recognition_id}"},limit=1)
     if not rows: raise HTTPException(status_code=404,detail="Không tìm thấy lượt nhận diện.")
-    return rows[0]
+    return history_row(rows[0])
 
 @router.post("",response_model=MusicRecognitionResponse)
 async def identify_music(
@@ -288,7 +357,7 @@ async def identify_music(
             response = MusicRecognitionResponse(status="matched" if results else "not_found",
                 message="Nhận diện từ dịch vụ AudD." if results else "AudD chưa tìm thấy bài phù hợp. Hãy thu đoạn rõ có giọng hát hoặc giai điệu chính, đưa micro gần loa và thử lại.",
                 duration_seconds=duration,results=results)
-            await _save_history(db,str(context.user.id),response)
+            response.history_saved = await _save_history(db,str(context.user.id),response)
             return response
         matches=[]
         warnings=[]
@@ -324,5 +393,5 @@ async def identify_music(
                      else "Không tìm thấy bản ghi phù hợp. Hãy thử đoạn rõ 10–15 giây; thuật toán nội bộ chỉ nhận diện audio đã được lập chỉ mục, không phải mọi bài trên Spotify."),
             duration_seconds=duration,results=matches,warnings=warnings,
         )
-        await _save_history(db,str(context.user.id),response)
+        response.history_saved = await _save_history(db,str(context.user.id),response)
         return response

@@ -4,7 +4,9 @@ mdvn-landmark-v2 is *not* compatible with AcoustID or Spotify. Index only audio
 whose owner has authorized fingerprinting. Scores must be calibrated on real clips.
 """
 from __future__ import annotations
+from array import array
 from collections import defaultdict
+from collections.abc import Mapping
 from functools import lru_cache
 import hashlib
 from pathlib import Path
@@ -14,6 +16,7 @@ import numpy as np
 
 ALGORITHM = "mdvn-landmark-v2"
 SAMPLE_RATE = 11025
+_TRACK_INDEX_BASE = 1 << 32
 
 
 @lru_cache(maxsize=65536)
@@ -33,20 +36,21 @@ def sample_query_points(points: list[tuple[str, int]], limit: int = 400) -> list
         return unique
     return [unique[int(i)] for i in np.linspace(0, len(unique) - 1, limit)]
 
-def fingerprint_wav(path: Path, *, max_points: int = 11000, max_seconds: int = 120) -> list[tuple[str, int]]:
-    if max_points < 1 or max_seconds <= 0:
+def fingerprint_wav(path: Path, *, max_points: int = 11000, max_seconds: int | None = 120) -> list[tuple[str, int]]:
+    if max_points < 1 or (max_seconds is not None and max_seconds <= 0):
         raise ValueError("Fingerprint limits must be positive.")
     with wave.open(str(path), "rb") as wf:
         if wf.getnchannels() != 1 or wf.getsampwidth() != 2 or wf.getframerate() != SAMPLE_RATE:
             raise ValueError("Fingerprint requires 16-bit mono PCM WAV at 11025 Hz; decode audio first.")
         sample_rate=wf.getframerate()
-        samples=np.frombuffer(wf.readframes(min(wf.getnframes(), int(max_seconds * sample_rate))), dtype="<i2").astype(np.float32)
+        frames = wf.getnframes()
+        if max_seconds is not None:
+            frames = min(frames, max_seconds * sample_rate)
+        samples = np.frombuffer(wf.readframes(frames), dtype="<i2").astype(np.float32)
     window=2048
     hop=512
     if len(samples)<window: return []
     frames=np.lib.stride_tricks.sliding_window_view(samples,window)[::hop]
-    # Bounded processing: spectrogram peaks for at most max_seconds.
-    frames=frames[:int(sample_rate*max_seconds/hop)]
     lower=max(1,int(260*window/sample_rate))
     upper=min(window//2,int(3500*window/sample_rate))
     peaks_by_frame=[]
@@ -89,11 +93,15 @@ class LandmarkIndex:
     """Index a reference collection once and reuse it across recorded queries."""
 
     def __init__(self, references):
-        self.tracks = tuple(references)
-        postings = defaultdict(list)
-        for index, points in enumerate(references.values()):
+        items = references.items() if isinstance(references, Mapping) else references
+        tracks = []
+        # Store each posting in eight bytes so large catalogs fit in memory.
+        postings = defaultdict(lambda: array("q"))
+        for index, (track_id, points) in enumerate(items):
+            tracks.append(track_id)
             for digest, time_ms in points:
-                postings[digest].append((index, time_ms))
+                postings[digest].append(int(time_ms) * _TRACK_INDEX_BASE + index)
+        self.tracks = tuple(tracks)
         self.postings = dict(postings)
 
     def match(self, query, *, tolerance_ms=125):
@@ -101,23 +109,27 @@ class LandmarkIndex:
         query_offsets = defaultdict(list)
         for digest, time_ms in query:
             query_offsets[digest].append(time_ms)
-        votes = defaultdict(int)
-        best = defaultdict(int)
+        buckets_by_digest = []
         for digest, offsets in query_offsets.items():
-            buckets = set()
-            for track, reference_ms in self.postings.get(digest, ()):
-                for query_ms in offsets:
-                    delta = reference_ms - query_ms
-                    shift = (2 * abs(delta) + tolerance_ms) // (2 * tolerance_ms)
-                    buckets.add((track, shift if delta >= 0 else -shift))
-            for bucket in buckets:
-                votes[bucket] += 1
-                track = bucket[0]
-                if votes[bucket] > best[track]:
-                    best[track] = votes[bucket]
-        ranked = sorted(best, key=lambda track: (-best[track], track))
-        return [(self.tracks[track], best[track], min(1.0, best[track] / max(10, len(query))))
-                for track in ranked if best[track] >= 7]
+            postings = self.postings.get(digest)
+            if postings is None or not len(postings):
+                continue
+            packed = np.frombuffer(postings, dtype=np.int64)
+            times, tracks = packed >> 32, packed & 0xffffffff
+            keys = []
+            for offset in offsets:
+                delta = times - offset
+                shift = (2 * np.abs(delta) + tolerance_ms) // (2 * tolerance_ms)
+                keys.append(np.where(delta < 0, -shift, shift) * len(self.tracks) + tracks)
+            buckets_by_digest.append(np.unique(keys[0] if len(keys) == 1 else np.concatenate(keys)))
+        if not buckets_by_digest:
+            return []
+        buckets, counts = np.unique(np.concatenate(buckets_by_digest), return_counts=True)
+        best = np.zeros(len(self.tracks), dtype=np.int64)
+        np.maximum.at(best, buckets % len(self.tracks), counts)
+        ranked = sorted(np.flatnonzero(best >= 7), key=lambda track: (-best[track], track))
+        return [(self.tracks[track], int(best[track]), min(1.0, int(best[track]) / max(10, len(query))))
+                for track in ranked]
 
 
 def offset_vote_matches(query: list[tuple[str,int]], references: dict[str,list[tuple[str,int]]], *, tolerance_ms: int = 125) -> list[tuple[str,int,float]]:

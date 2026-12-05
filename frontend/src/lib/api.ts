@@ -23,6 +23,7 @@ export const getHealth = (signal?: AbortSignal) => apiGet<HealthResponse>("/api/
 
 
 export type RecognizedTrack = {
+  reference_track_id?: string | null;
   title: string;
   artists: string[];
   album: string | null;
@@ -33,10 +34,11 @@ export type RecognizedTrack = {
   musicbrainz_recording_id: string | null;
   musicbrainz_url: string | null;
   acoustid_url: string | null;
-  recognition_method?: "acoustid" | "mdvn_landmark" | "audd" | "mfcc_dtw";
+  recognition_method?: "acoustid" | "mdvn_landmark" | "audd" | "mfcc_dtw" | "audio_embedding";
 };
 
 export type MusicRecognitionResponse = {
+  history_saved?: boolean | null;
   status: "matched" | "not_found";
   message: string;
   duration_seconds: number;
@@ -46,6 +48,8 @@ export type MusicRecognitionResponse = {
 
 export type RecognitionStatus = {
   local_comparison_ready?: boolean;
+  audio_embedding_ready?: boolean;
+  audio_embedding_message?: string;
   mode: "hybrid" | "landmark" | "acoustid" | "audd";
   algorithm: string;
   tools: { ffmpeg: boolean; ffprobe: boolean; fpcalc: boolean };
@@ -63,16 +67,27 @@ export async function getRecognitionStatus(token: string): Promise<RecognitionSt
   return response.json();
 }
 
-export type LocalRecognitionTrack = {id:string;title:string;artist:string;source_url:string;license:string;license_url:string;duration_seconds:number};
-export async function listLocalRecognitionCatalog(token: string): Promise<{items:LocalRecognitionTrack[]}> {
-  const response=await fetch(`${API_URL}/api/identify/local-catalog`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
+export type LocalRecognitionTrack = {
+  id: string;
+  title: string;
+  artist: string;
+  source_url: string;
+  license: string;
+  license_url: string;
+  duration_seconds: number;
+  source_excerpt_start_seconds?: number | null;
+  reference_coverage?: "full_recording" | null;
+};
+export async function listLocalRecognitionCatalog(token: string, method: "landmark" | "audio_embedding" = "landmark", preloadEmbedding = false): Promise<{items:LocalRecognitionTrack[]}> {
+  const response=await fetch(`${API_URL}/api/identify/local-catalog?method=${method}${preloadEmbedding ? "&preload_embedding=true" : ""}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
   if(!response.ok) throw new ApiError("Chưa đọc được kho thử nghiệm nội bộ.",response.status);
   return response.json();
 }
 
 export type LocalComparisonResponse = {
+  history_saved?: boolean | null;
   duration_seconds: number;
-  results: { method: "landmark" | "mfcc_dtw"; track_id: string | null; track: RecognizedTrack | null; elapsed_ms: number }[];
+  results: { method: "landmark" | "mfcc_dtw" | "audio_embedding"; track_id: string | null; track: RecognizedTrack | null; elapsed_ms: number }[];
 };
 
 async function uploadRecognition<T>(path: string, file: File, accessToken: string, signal?: AbortSignal): Promise<T> {
@@ -100,12 +115,12 @@ async function uploadRecognition<T>(path: string, file: File, accessToken: strin
   return (await response.json()) as T;
 }
 
-export function identifyAudio(file: File, accessToken: string, signal?: AbortSignal, method: "configured" | "landmark" | "mfcc_dtw" = "configured") {
-  return uploadRecognition<MusicRecognitionResponse>(method === "configured" ? "" : `/local?method=${method}`, file, accessToken, signal);
+export function identifyAudio(file: File, accessToken: string, signal?: AbortSignal, method: "configured" | "landmark" | "mfcc_dtw" | "audio_embedding" = "configured") {
+  return uploadRecognition<MusicRecognitionResponse>(method === "configured" ? "" : `/local?method=${method}&save_history=true`, file, accessToken, signal);
 }
 
-export function compareLocalRecognition(file: File, accessToken: string) {
-  return uploadRecognition<LocalComparisonResponse>("/local/compare", file, accessToken);
+export function compareLocalRecognition(file: File, accessToken: string, includeEmbedding=false) {
+  return uploadRecognition<LocalComparisonResponse>(`/local/compare?save_history=true${includeEmbedding ? "&include_embedding=true" : ""}`, file, accessToken);
 }
 
 
@@ -165,7 +180,7 @@ export async function fetchSpotifyNowPlaying(supabaseToken:string, spotifyToken:
   }
   return response.json() as Promise<SpotifyNowPlayingResponse>;
 }
-export async function listRecognitionHistory(token:string):Promise<Array<{id:string;status:string;duration_seconds:number;results:RecognizedTrack[];created_at:string}>>{
+export async function listRecognitionHistory(token:string):Promise<Array<{id:string;status:string;duration_seconds:number;results:RecognizedTrack[];created_at:string;methods?:LocalComparisonResponse["results"]}>>{
   const response=await fetch(`${API_URL}/api/identify/history`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
   if(!response.ok)throw new ApiError("Không tải được lịch sử nhận diện.",response.status);
   return response.json();

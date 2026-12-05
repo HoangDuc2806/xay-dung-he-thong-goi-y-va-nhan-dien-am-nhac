@@ -1,0 +1,61 @@
+{
+  "queries": 810,
+  "methods": {
+    "landmark": {
+      "TP": 797,
+      "FN": 3,
+      "FP": 2,
+      "TN": 8,
+      "wrong_recording": 16,
+      "correct_recording": 781,
+      "exact_id": 777,
+      "equivalent_ids": 4,
+      "recording_recall": 0.97625,
+      "recording_precision": 0.9774718397997497,
+      "unknown_rejection": 0.8,
+      "balanced_score": 0.888125,
+      "median_seconds": 1.891625,
+      "p95_seconds": 4.258215999999997
+    },
+    "mfcc_dtw": {
+      "TP": 793,
+      "FN": 7,
+      "FP": 2,
+      "TN": 8,
+      "wrong_recording": 5,
+      "correct_recording": 788,
+      "exact_id": 784,
+      "equivalent_ids": 4,
+      "recording_recall": 0.985,
+      "recording_precision": 0.9911949685534591,
+      "unknown_rejection": 0.8,
+      "balanced_score": 0.8925000000000001,
+      "median_seconds": 8.284490000000002,
+      "p95_seconds": 11.719514499999999
+    },
+    "audio_embedding": {
+      "TP": 203,
+      "FN": 597,
+      "FP": 1,
+      "TN": 9,
+      "wrong_recording": 22,
+      "correct_recording": 181,
+      "exact_id": 181,
+      "equivalent_ids": 0,
+      "recording_recall": 0.22625,
+      "recording_precision": 0.8872549019607843,
+      "unknown_rejection": 0.9,
+      "balanced_score": 0.563125,
+      "median_seconds": 1.46864,
+      "p95_seconds": 1.8280195
+    }
+  },
+  "seconds_recorded": 8,
+  "first_request": 251.433,
+  "warm_request_p95": 17.308399999999995,
+  "request_p50": 12.0695,
+  "request_p95": 17.340449999999997,
+  "request_max": 251.433,
+  "requests_over_30": 2,
+  "with_recording_over_30": 2
+}

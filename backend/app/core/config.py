@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     discovery_cache_path: Path | None = Path(__file__).resolve().parents[2] / "data" / "discovery.sqlite3"
     recognition_local_bundle: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "local_recognition.npz")
     recognition_local_evaluation: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "recognition_evaluation.json")
+    recognition_embedding_model_dir: str = str(Path(__file__).resolve().parents[2] / "data" / "models" / "clap-music")
+    recognition_embedding_bundle: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "audio_embedding.npz")
+    recognition_embedding_evaluation: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "audio_embedding_evaluation.json")
 
     # Music recognition: Chromaprint fpcalc + AcoustID public lookup API.
     acoustid_client_key: str = ""
@@ -54,6 +57,15 @@ class Settings(BaseSettings):
         ]
 
 
-@lru_cache
-def get_settings() -> Settings:
+@lru_cache(maxsize=1)
+def _settings_for_file(_modified_ns: int | None) -> Settings:
     return Settings()
+
+
+def get_settings() -> Settings:
+    env_file = Path(".env.local")
+    try:
+        modified_ns = env_file.stat().st_mtime_ns
+    except FileNotFoundError:
+        modified_ns = None
+    return _settings_for_file(modified_ns)

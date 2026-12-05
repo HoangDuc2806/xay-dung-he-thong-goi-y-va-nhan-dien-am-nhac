@@ -16,3 +16,14 @@ it("counts known matches and correct rejections separately for each matcher", ()
     correctKnown: 0, falseAccepts: 0, correct: 2, meanProcessingMs: 80,
   });
 });
+
+it("does not count older two-method trials as AI failures", () => {
+  const trials: MicrophoneTrial[] = [
+    { expected: "A", duration_seconds: 8, results: [{ method: "landmark", track_id: "A", track: null, elapsed_ms: 10 }] },
+    { expected: "A", duration_seconds: 8, results: [{ method: "audio_embedding", track_id: "A", track: null, elapsed_ms: 350 }] },
+    { expected: null, duration_seconds: 8, results: [{ method: "audio_embedding", track_id: "B", track: null, elapsed_ms: 450 }] },
+  ];
+  expect(summarizeMicrophone(trials, "audio_embedding")).toMatchObject({
+    total: 2, correct: 1, known: 1, unknown: 1, falseAccepts: 1, meanProcessingMs: 400,
+  });
+});

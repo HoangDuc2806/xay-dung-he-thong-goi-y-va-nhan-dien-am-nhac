@@ -2,7 +2,7 @@ import type { LocalComparisonResponse } from "./api";
 
 export type MicrophoneTrial = LocalComparisonResponse & { expected: string | null };
 
-export function summarizeMicrophone(trials: MicrophoneTrial[], method: "landmark" | "mfcc_dtw") {
+export function summarizeMicrophone(trials: MicrophoneTrial[], method: "landmark" | "mfcc_dtw" | "audio_embedding") {
   let known = 0, correctKnown = 0, unknown = 0, falseAccepts = 0, elapsed = 0;
   for (const trial of trials) {
     const result = trial.results.find(row => row.method === method);

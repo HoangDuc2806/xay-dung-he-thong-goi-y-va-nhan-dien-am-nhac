@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-11-23T18:24:19.985689+00:00",
+  "protocol": "clap-music-v1-8s-hop4-aligned-cosine",
+  "model_id": "laion/larger_clap_music",
+  "model_revision": "a0b4534a14f58e20944452dff00a22a06ce629d1",
+  "training": "Pretrained checkpoint; no fine-tuning on benchmark",
+  "reference_tracks": 10,
+  "reference_windows": 252,
+  "bundle_sha256": "92ce5d71158e134ce15afd731aa0e4f2cb103c6976a0cd526cf6a7c7ba40deb9",
+  "manifest_sha256": "b8c5650f17f7056ac833c64fcb22fa97cd131a93772e1943d357d1a39db8b7cd",
+  "index_seconds": 135.16,
+  "calibration": {
+    "threshold": 0.9982553422451019,
+    "margin": 0.0,
+    "balanced_accuracy": 0.75,
+    "queries": 33,
+    "known_queries": 30,
+    "unknown_queries": 3,
+    "top1_accuracy": 0.545455,
+    "known_recall": 0.5,
+    "precision": 1.0,
+    "unknown_false_accept_rate": 0.0,
+    "latency_ms_p50": 332.428,
+    "latency_ms_p95": 447.502
+  },
+  "results": {
+    "audio_embedding": {
+      "queries": 176,
+      "known_queries": 144,
+      "unknown_queries": 32,
+      "top1_accuracy": 0.5,
+      "known_recall": 0.423611,
+      "precision": 0.7625,
+      "unknown_false_accept_rate": 0.15625,
+      "latency_ms_p50": 334.148,
+      "latency_ms_p95": 459.882,
+      "conditions": {
+        "clean": {
+          "queries": 44,
+          "known_queries": 36,
+          "unknown_queries": 8,
+          "top1_accuracy": 0.863636,
+          "known_recall": 0.833333,
+          "precision": 1.0,
+          "unknown_false_accept_rate": 0.0,
+          "latency_ms_p50": 333.384,
+          "latency_ms_p95": 433.403
+        },
+        "gain_03": {
+          "queries": 44,
+          "known_queries": 36,
+          "unknown_queries": 8,
+          "top1_accuracy": 0.25,
+          "known_recall": 0.222222,
+          "precision": 0.296296,
+          "unknown_false_accept_rate": 0.625,
+          "latency_ms_p50": 330.622,
+          "latency_ms_p95": 455.897
+        },
+        "noise_0db": {
+          "queries": 44,
+          "known_queries": 36,
+          "unknown_queries": 8,
+          "top1_accuracy": 0.295455,
+          "known_recall": 0.138889,
+          "precision": 1.0,
+          "unknown_false_accept_rate": 0.0,
+          "latency_ms_p50": 337.01,
+          "latency_ms_p95": 471.08
+        },
+        "noise_10db": {
+          "queries": 44,
+          "known_queries": 36,
+          "unknown_queries": 8,
+          "top1_accuracy": 0.590909,
+          "known_recall": 0.5,
+          "precision": 1.0,
+          "unknown_false_accept_rate": 0.0,
+          "latency_ms_p50": 328.189,
+          "latency_ms_p95": 458.605
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Semantic audio embeddings, not a dedicated neural fingerprint model",
+    "10 reference songs, 2 unknown test songs; not representative",
+    "Controlled digital noise; not a physical microphone benchmark",
+    "Model pretraining overlap with public recordings is unknown",
+    "Calibration uses only one unknown song; thresholds need broader validation"
+  ]
+}

@@ -71,7 +71,7 @@ def test_recommendation_routes_never_query_spotify_listening_history():
     updated=client.put("/api/recommendations/preferences",json={"genres":["INDIE"],"moods":["chill"],"languages":["vi"],"artists":[],"blocked_artists":[]})
     assert updated.status_code==200
     refreshed=client.get("/api/recommendations").json()["items"]
-    assert refreshed[0]["genres"]==["indie"]
+    assert {item["id"] for item in refreshed} == {T1, T2, T3}
     assert "listening_history" not in db.seen
     assert "spotify" not in db.seen
     assert client.get(f"/api/recommendations/similar/{T1}").status_code==200
@@ -96,6 +96,19 @@ def test_preferences_round_trip_never_returns_ownership_fields():
     assert loaded == payload
     assert client.put("/api/recommendations/preferences",json=loaded).status_code == 200
     assert client.get("/api/recommendations/preferences").json() == payload
+
+
+def test_saved_category_filters_do_not_limit_similar_tracks_or_erase_preferences():
+    db = FakeDb()
+    app = make_app(db)
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, recommendation_model_path="", discovery_cache_path=None)
+    with TestClient(app) as client:
+        old_filters = {"genres": ["rock"], "languages": ["en"], "moods": ["energetic"]}
+        assert client.put("/api/recommendations/preferences", json=old_filters).is_success
+        response = client.get(f"/api/recommendations/similar/{T1}")
+        assert response.is_success
+        assert [item["id"] for item in response.json()["items"]] == [T3]
+        assert client.get("/api/recommendations/preferences").json()["genres"] == ["rock"]
 
 
 def test_preferences_still_rejects_client_supplied_owner():

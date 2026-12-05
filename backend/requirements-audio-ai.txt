@@ -1,0 +1,4 @@
+# Optional local AI recognition; the ordinary API does not import these at startup.
+torch==2.6.0
+transformers==4.57.6
+scipy==1.16.3

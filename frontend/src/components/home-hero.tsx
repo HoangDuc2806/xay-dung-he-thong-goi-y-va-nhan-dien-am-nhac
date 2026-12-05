@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Mic, Music2, Pause, Play } from "l
 import { searchSpotifyTracks, type SpotifyTrack } from "@/lib/api";
 import { useSpotifyPlayer } from "./spotify-player-provider";
 import { TrackActions } from "./track-actions";
+import { SpotifySuggestions } from "./spotify-suggestions";
 
 function HomeCollection({ title, query, compact = false }: { title: string; query: string; compact?: boolean }) {
   const feed = useQuery({
@@ -73,7 +74,7 @@ function HomeCollection({ title, query, compact = false }: { title: string; quer
               <button onClick={() => void play(featured)}>{isPlaying(featured) ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
                 {isPlaying(featured) ? "Tạm dừng" : "Phát ngay"}</button>
               <a href={featured.spotify_url} target="_blank" rel="noreferrer">Spotify <ArrowUpRight size={16} /></a>
-              <TrackActions track={featured} queueOnly />
+              <TrackActions track={featured} />
             </div>
           </div>
         </article>}
@@ -91,7 +92,7 @@ function HomeCollection({ title, query, compact = false }: { title: string; quer
           </button>
           {!compact && <div className="track-utilities flex items-center gap-1"><TrackActions track={track} />
             <a className="ml-auto text-[10px] text-mist-400" href={track.spotify_url} target="_blank" rel="noreferrer">Spotify ↗</a></div>}
-          {compact && <div className="quick-actions"><TrackActions track={track} queueOnly />
+          {compact && <div className="quick-actions"><TrackActions track={track} />
             <a href={track.spotify_url} target="_blank" rel="noreferrer" aria-label={`Mở ${track.name} trên Spotify`} className="px-1 text-xs text-mist-400">↗</a></div>}
         </article>)}
         </div>
@@ -107,6 +108,7 @@ export function HomeHero() {
       <h1 className="text-3xl font-bold tracking-tight">Nghe ngay</h1>
       <Link href="/identify" className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm"><Mic size={15} />Nhận diện bài hát</Link>
     </header>
+    <SpotifySuggestions onHome />
     <HomeCollection title="B Ray · Chọn nhanh" query={'artist:"B Ray"'} compact />
     <HomeCollection title="Indie pop" query="genre:indie pop" />
     <HomeCollection title="R&B" query="genre:r&b" />

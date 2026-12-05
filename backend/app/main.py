@@ -1,3 +1,10 @@
+import os
+
+# DTW repeatedly multiplies matrices with just 13 feature columns. Starting a
+# BLAS team for each product adds latency. Respect explicit deployment settings.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 

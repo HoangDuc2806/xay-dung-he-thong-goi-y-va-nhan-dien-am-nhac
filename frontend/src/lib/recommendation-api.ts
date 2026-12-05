@@ -27,8 +27,9 @@ export type RecommendationsResponse = {
   available_moods?: string[];
   available_languages?: string[];
   view?: "catalog" | "personalized";
+  evaluation?: { test_users: number; tracks: number; methods: Record<ProjectRecommendationMethod, RecommendationMetrics> } | null;
   model?: {
-    loaded: boolean; algorithm: "item_knn" | "content_based" | "hybrid" | "popularity" | "metadata" | "catalog";
+    loaded: boolean; algorithm: RecommendationMethod | "popularity" | "metadata" | "catalog";
     requested_method?: RecommendationMethod; available_methods?: RecommendationMethod[];
     trained_users: number; trained_items: number; matched_seeds: number;
     profile_source: "listenbrainz_recent" | "app_feedback";
@@ -36,7 +37,9 @@ export type RecommendationsResponse = {
   };
 };
 export type FeedbackAction = "like" | "dislike" | "save" | "skip";
-export type RecommendationMethod = "item_knn" | "content_based" | "hybrid";
+export type ProjectRecommendationMethod = "content_based" | "user_knn" | "hybrid" | "ai_based";
+export type RecommendationMethod = ProjectRecommendationMethod | "item_knn";
+type RecommendationMetrics = { "precision@10": number; "recall@10": number; "ndcg@10": number; "hit_rate@10": number };
 
 export function preferencesPayload(prefs: MusicPreferences): MusicPreferences {
   // Explicitly pick editable fields; GET responses from older backends may
@@ -48,17 +51,18 @@ export function preferencesPayload(prefs: MusicPreferences): MusicPreferences {
   };
 }
 
-async function request<T>(path: string, method="GET", body?: unknown): Promise<T> {
+async function requestResponse(path: string, method="GET", body?: unknown, signal?: AbortSignal): Promise<Response> {
   const { data, error } = await requireSupabase().auth.getSession();
   if (error || !data.session?.access_token) throw new ApiError("Hãy đăng nhập lại.", 401);
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
-      method, cache: "no-store",
+      method, cache: "no-store", signal,
       headers: { Authorization: `Bearer ${data.session.access_token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new ApiError("Không kết nối được tới hệ thống gợi ý.");
   }
   if (!response.ok) {
@@ -67,7 +71,11 @@ async function request<T>(path: string, method="GET", body?: unknown): Promise<T
     const message = payload?.error?.message || payload?.detail || "Không tải được gợi ý.";
     throw new ApiError(details ? `${message} (${details})` : message, response.status);
   }
-  return response.json() as Promise<T>;
+  return response;
+}
+
+async function request<T>(path: string, method="GET", body?: unknown): Promise<T> {
+  return (await requestResponse(path, method, body)).json() as Promise<T>;
 }
 export function getRecommendations(browse=false, method: RecommendationMethod="hybrid", likedTrackId?: string) {
   const params = new URLSearchParams();

@@ -3,14 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Compass, ExternalLink, Heart, LoaderCircle, Music2, RefreshCw, Save, Search, SlidersHorizontal, ThumbsDown, X } from "lucide-react";
-import { getRecommendations, getSimilarTracks, giveFeedback, savePreferences, searchRecommendationMetadata, type CatalogTrack, type FeedbackAction, type MusicPreferences, type RecommendationsResponse } from "@/lib/recommendation-api";
-import { emptyPreferences, emptyRecommendationMessage, GENRES, LANGUAGES, MOODS, preferenceLabel, preferenceSearchQuery } from "@/lib/discovery-display";
+import { getRecommendations, getSimilarTracks, giveFeedback, savePreferences, searchRecommendationMetadata, type CatalogTrack, type FeedbackAction, type MusicPreferences, type ProjectRecommendationMethod, type RecommendationsResponse } from "@/lib/recommendation-api";
+import { emptyPreferences, emptyRecommendationMessage, preferenceLabel, preferenceSearchQuery } from "@/lib/discovery-display";
+import { SpotifySuggestions } from "@/components/spotify-suggestions";
 
 const button = "inline-flex items-center justify-center gap-2 rounded-xl border border-ink-600 px-4 py-2.5 text-sm font-medium transition hover:border-lime-500 disabled:cursor-not-allowed disabled:opacity-50";
 const primary = `${button} border-transparent bg-lime-400 text-ink-950 hover:bg-lime-300`;
 const input = "mt-2 w-full rounded-xl border border-ink-600 bg-ink-950 px-3 py-3 text-sm font-normal outline-none focus:border-lime-400";
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Không kết nối được hệ thống gợi ý.";
 const splitArtists = (text: string) => [...new Set(text.split(",").map(value => value.trim()).filter(Boolean))];
+const methods = [
+  ["user_knn", "User-based CF"],
+  ["hybrid", "Hybrid"], ["ai_based", "AI · Matrix Factorization"],
+] as const;
+const benchmarkMetrics = ["precision@10", "recall@10", "ndcg@10", "hit_rate@10"] as const;
+const percent = new Intl.NumberFormat("vi-VN", {style: "percent", maximumFractionDigits: 2});
+const rankingLabels: Record<string, string> = {
+  ...Object.fromEntries(methods), content_based: "Content-based (metadata)", item_knn: "Item-based CF",
+  metadata: "sở thích đã lưu", popularity: "độ phổ biến", catalog: "catalog",
+};
 
 export function DiscoveryPanel() {
   const [data, setData] = useState<RecommendationsResponse | null>(null);
@@ -19,8 +30,9 @@ export function DiscoveryPanel() {
   const [blockedText, setBlockedText] = useState("");
   const [editing, setEditing] = useState(true);
   const [browse, setBrowse] = useState(false);
-  const method = "hybrid" as const;
-  const [busy, setBusy] = useState(true);
+  const [method, setMethod] = useState<ProjectRecommendationMethod>("user_knn");
+  const [spotifyMode, setSpotifyMode] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [formError, setFormError] = useState("");
@@ -37,6 +49,7 @@ export function DiscoveryPanel() {
   const [similarError, setSimilarError] = useState("");
   const requestId = useRef(0);
   const similarId = useRef(0);
+  const preferencesLoaded = useRef(false);
 
   function applyPreferences(value: MusicPreferences) {
     setPrefs(value);
@@ -44,14 +57,17 @@ export function DiscoveryPanel() {
     setBlockedText(value.blocked_artists.join(", "));
   }
 
-  async function load(replacePreferences = false, catalogView = browse, likedTrackId?: string) {
+  async function load(replacePreferences = false, catalogView = browse, likedTrackId?: string, selectedMethod = method) {
     const id = ++requestId.current;
     setBusy(true); setLoadError("");
     try {
-      const result = await getRecommendations(catalogView, method, likedTrackId);
+      const result = await getRecommendations(catalogView, selectedMethod, likedTrackId);
       if (id !== requestId.current) return null;
       setData(result);
-      if (replacePreferences) applyPreferences(result.preferences);
+      if (replacePreferences) {
+        applyPreferences(result.preferences);
+        preferencesLoaded.current = true;
+      }
       return result;
     } catch (error) {
       if (id !== requestId.current) return null;
@@ -61,28 +77,16 @@ export function DiscoveryPanel() {
     }
   }
 
-  useEffect(() => {
-    void load(true, false).then(result => {
-      if (result) setEditing(![...result.preferences.genres, ...result.preferences.moods, ...result.preferences.languages, ...result.preferences.artists, ...result.preferences.blocked_artists].length);
-    }).catch(error => { if (requestId.current) setLoadError(errorMessage(error)); });
-    return () => { requestId.current++; similarId.current++; };
-    // Initialize once; subsequent user actions explicitly refresh saved results.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => () => { requestId.current++; similarId.current++; }, []);
 
-  function toggle(field: "genres" | "moods" | "languages", value: string) {
-    setNotice("");
-    setPrefs(previous => ({ ...previous, [field]: previous[field].includes(value) ? previous[field].filter(item => item !== value) : [...previous[field], value] }));
-  }
-
-  async function save(useLearnedTaste = false) {
+  async function save() {
     setSaving(true); setFormError(""); setNotice("");
     let saved = false;
     try {
-      const artists = useLearnedTaste ? [] : splitArtists(artistText);
+      const artists = splitArtists(artistText);
       const blocked = splitArtists(blockedText);
       if (artists.length > 12 || blocked.length > 12) throw new Error("Mỗi danh sách nghệ sĩ chỉ được tối đa 12 tên.");
-      const value = await savePreferences({ ...prefs, ...(useLearnedTaste ? { genres: [], moods: [], languages: [] } : {}), artists, blocked_artists: blocked });
+      const value = await savePreferences({ ...prefs, artists, blocked_artists: blocked });
       saved = true;
       applyPreferences(value);
       setData(previous => previous ? { ...previous, preferences: value, items: [], status: undefined } : previous);
@@ -96,7 +100,20 @@ export function DiscoveryPanel() {
 
   async function refresh(catalogView = browse) {
     setBrowse(catalogView);
-    try { await load(false, catalogView); }
+    try { await load(!preferencesLoaded.current, catalogView); }
+    catch (error) { setLoadError(errorMessage(error)); }
+  }
+
+  async function changeMethod(selectedMethod: ProjectRecommendationMethod) {
+    setMethod(selectedMethod);
+    setBrowse(false);
+    setSelected(null);
+    similarId.current++;
+    try {
+      const initialize = !preferencesLoaded.current;
+      const result = await load(initialize, false, undefined, selectedMethod);
+      if (initialize && result) setEditing(!(result.preferences.artists.length || result.preferences.blocked_artists.length));
+    }
     catch (error) { setLoadError(errorMessage(error)); }
   }
 
@@ -150,7 +167,7 @@ export function DiscoveryPanel() {
   const items = data?.items ?? [];
   const status = data?.status ?? (items.some(item => item.score > 0) ? "personalized" : "discovery");
   const savedPrefs = data?.preferences ?? prefs;
-  const summary = [...savedPrefs.genres, ...savedPrefs.moods.map(preferenceLabel), ...savedPrefs.languages.map(preferenceLabel), ...savedPrefs.artists];
+  const summary = savedPrefs.artists;
   const missingArtists = data?.missing_artists ?? [];
   const metadataLookups = data?.metadata_lookup ?? [];
   const metadataUnavailable = metadataLookups.some(entry => entry.status === "unavailable");
@@ -158,37 +175,48 @@ export function DiscoveryPanel() {
   const empty = data ? emptyRecommendationMessage(data) : null;
   const allBusy = saving || busy || feedbackPending !== null;
   const rankingDescription = browse ? "Các bài hiện có trong kho gợi ý." : {
-    item_knn: "Dựa trên những bài bạn thích và người nghe có gu tương tự.",
-    content_based: "Dựa trên thông tin nghệ sĩ, album và các bài bạn thích.",
-    hybrid: "Kết hợp gu người nghe và thông tin của những bài bạn thích.",
+    item_knn: "Dựa trên những bài thường được nghe cùng nhau.",
+    content_based: "Đối chiếu nghệ sĩ, album, thể loại, tâm trạng và thẻ nhạc.",
+    user_knn: "Tìm người nghe có gu gần bạn, rồi gợi ý những bài họ đã nghe.",
+    hybrid: "Kết hợp nội dung bài hát và lượt nghe của những người có gu tương tự.",
+    ai_based: "Tìm bài gần gu của bạn bằng vector học từ ma trận lượt nghe.",
     popularity: "Thích vài bài để bắt đầu cá nhân hóa. Hiện đang gợi ý các bài phổ biến.",
     metadata: "Dựa trên sở thích và phản hồi đã lưu của bạn.",
     catalog: "Các bài hiện có trong kho gợi ý.",
   }[data?.model?.algorithm ?? "metadata"];
+  const evaluation = data?.evaluation;
+  const methodSelector = <div className="surface px-5 py-4">
+    <label className="block max-w-sm text-sm">Phương pháp gợi ý<select value={spotifyMode ? "spotify" : method} disabled={allBusy}
+      onChange={event => {
+        const value = event.target.value;
+        setSpotifyMode(value === "spotify");
+        if (value !== "spotify") void changeMethod(value as ProjectRecommendationMethod);
+      }} className={input}>
+      <option value="spotify">Spotify · Từ bài yêu thích</option>
+      {methods.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+    </select></label>
+  </div>;
 
+  if (spotifyMode) return <div className="space-y-5">{methodSelector}<SpotifySuggestions /></div>;
   return <div className="space-y-6">
+    {methodSelector}
     <section id="music-preferences" className="surface scroll-mt-28 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lime-400/10 text-lime-300"><SlidersHorizontal size={20} /></span>
-          <div><h2 className="text-lg font-semibold">Gu âm nhạc của bạn</h2><p className="mt-1 text-sm text-mist-300">Chọn điều bạn thích để tìm bài phù hợp trong catalog gợi ý.</p></div>
+          <div><h2 className="text-lg font-semibold">Gu âm nhạc của bạn</h2><p className="mt-1 text-sm text-mist-300">Chọn nghệ sĩ ưu tiên và điều chỉnh độ đa dạng của danh sách gợi ý.</p></div>
         </div>
         <button type="button" className={`${button} shrink-0 !px-3`} aria-label={editing ? "Thu gọn sở thích" : "Chỉnh sửa sở thích"} aria-expanded={editing} aria-controls="preference-form" onClick={() => setEditing(!editing)}><span className="hidden sm:inline">{editing ? "Thu gọn" : "Chỉnh sửa"}</span><ChevronDown size={16} className={editing ? "rotate-180" : ""} /></button>
       </div>
       {!editing && <div className="mt-4 flex flex-wrap gap-2">{summary.length ? summary.slice(0, 12).map((value, index) => <span key={`${value}-${index}`} className="rounded-full border border-lime-400/15 bg-lime-400/[0.06] px-3 py-1.5 text-xs text-lime-300">{value}</span>) : <p className="text-sm text-mist-400">Chưa có sở thích. Mở Chỉnh sửa để bắt đầu.</p>}</div>}
       {editing && <form id="preference-form" onSubmit={event => { event.preventDefault(); void save(); }} className="mt-6">
-        <fieldset disabled={saving || busy} className="grid gap-6 disabled:opacity-60 xl:grid-cols-[1.3fr_1fr]">
-          <div className="space-y-5">{([
-            ["Thể loại", "genres", GENRES], ["Tâm trạng", "moods", MOODS], ["Ngôn ngữ", "languages", LANGUAGES],
-          ] as const).map(([label, field, options]) => <div key={field}><h3 className="mb-2.5 text-sm font-semibold">{label}</h3><div className="flex flex-wrap gap-2">{options.map(value => <button type="button" key={value} aria-pressed={prefs[field].includes(value)} onClick={() => toggle(field, value)} className={`rounded-full border px-3 py-2 text-xs transition ${prefs[field].includes(value) ? "border-lime-400 bg-lime-400 font-semibold text-ink-950" : "border-ink-600 bg-ink-950 text-mist-200 hover:border-lime-500"}`}>{preferenceLabel(value)}</button>)}</div></div>)}</div>
-          <div className="space-y-5 xl:border-l xl:border-ink-700 xl:pl-6">
+        <fieldset disabled={saving || busy} className="grid gap-5 disabled:opacity-60 md:grid-cols-2">
             <label className="block text-sm font-semibold">Nghệ sĩ yêu thích<input value={artistText} onChange={event => { setArtistText(event.target.value); setNotice(""); }} className={input} placeholder="Ví dụ: B-Ray, Queen" /><span className="mt-2 block text-xs font-normal text-mist-400">Tối đa 12 tên, ngăn cách bằng dấu phẩy. Web sẽ tra MusicBrainz nếu kho chưa có nghệ sĩ.</span></label>
             <label className="block text-sm font-semibold">Nghệ sĩ không muốn gợi ý<input value={blockedText} onChange={event => { setBlockedText(event.target.value); setNotice(""); }} className={input} placeholder="Nhập tên nghệ sĩ cần ẩn" /><span className="mt-2 block text-xs font-normal text-mist-400">Tối đa 12 tên. Những nghệ sĩ này được loại khỏi danh sách.</span></label>
-            <label className="block text-sm font-semibold">Độ đa dạng nghệ sĩ <span className="float-right text-lime-300">{prefs.discovery_level}%</span><input type="range" min="0" max="100" step="10" value={prefs.discovery_level} onChange={event => { setPrefs(previous => ({ ...previous, discovery_level: Number(event.target.value) })); setNotice(""); }} className="mt-4 block w-full" /><span className="mt-2 block text-xs font-normal leading-relaxed text-mist-400">Cao: ưu tiên ít bài hơn từ mỗi nghệ sĩ. Điều này không bổ sung bài mới vào catalog.</span></label>
-          </div>
+            <label className="block text-sm font-semibold md:col-span-2 md:max-w-md">Độ đa dạng nghệ sĩ <span className="float-right text-lime-300">{prefs.discovery_level}%</span><input type="range" min="0" max="100" step="10" value={prefs.discovery_level} onChange={event => { setPrefs(previous => ({ ...previous, discovery_level: Number(event.target.value) })); setNotice(""); }} className="mt-4 block w-full" /><span className="mt-2 block text-xs font-normal leading-relaxed text-mist-400">Tăng độ đa dạng để gợi ý nhạc từ nhiều nghệ sĩ hơn.</span></label>
         </fieldset>
         {formError && <p role="alert" className="mt-4 text-sm text-red-300">{formError}</p>}
-        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-ink-700 pt-5"><button type="submit" className={primary} disabled={saving || busy}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}Lưu và cập nhật gợi ý</button><button type="button" disabled={saving || busy} className={button} onClick={() => { applyPreferences(emptyPreferences()); setNotice(""); }}>Đặt lại lựa chọn</button></div>
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-ink-700 pt-5"><button type="submit" className={primary} disabled={saving || busy}>{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}Lưu và cập nhật gợi ý</button><button type="button" disabled={saving || busy} className={button} onClick={() => { applyPreferences({ ...prefs, artists: [], blocked_artists: [], discovery_level: 50 }); setNotice(""); }}>Đặt lại lựa chọn</button></div>
       </form>}
     </section>
 
@@ -220,7 +248,22 @@ export function DiscoveryPanel() {
           <button type="button" className={`${button} !px-3`} aria-label="Tải lại gợi ý" disabled={allBusy} onClick={() => void refresh()}><RefreshCw size={17} className={busy ? "animate-spin" : ""} /></button>
         </div>
       </div>
-      {!busy && !browse && !items.length && (savedPrefs.genres.length+savedPrefs.moods.length+savedPrefs.languages.length)>0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-600 px-4 py-3 text-sm text-mist-300"><span>Chưa có bài phù hợp với các lựa chọn hiện tại.</span><button type="button" disabled={allBusy} className="shrink-0 font-medium text-lime-300 disabled:opacity-50" onClick={() => void save(true)}>Mở rộng lựa chọn</button></div>}
+      {!busy && !browse && data?.model && data.model.requested_method === method && data.model.algorithm !== method && (
+        <p className="text-sm text-mist-300">Kết quả đang dùng {rankingLabels[data.model.algorithm]}. Thích thêm bài trong kho để tạo hồ sơ gợi ý.</p>
+      )}
+      {evaluation && <details className="surface px-4 py-3 sm:px-5">
+        <summary className="cursor-pointer font-medium">So sánh trên lượt nghe ListenBrainz</summary>
+        <p className="mt-3 text-sm text-mist-300">Dùng chung {evaluation.test_users.toLocaleString("vi-VN")} người nghe trong tập kiểm thử và {evaluation.tracks.toLocaleString("vi-VN")} bài từ ListenBrainz. Chia theo thời gian và đo trên 10 gợi ý đầu.</p>
+        <div className="mt-3 overflow-x-auto"><table className="w-full whitespace-nowrap text-sm">
+          <thead><tr className="border-b border-ink-600 text-mist-300"><th scope="col" className="py-2 pr-4 text-left">Phương pháp</th>
+            {["Precision@10", "Recall@10", "NDCG@10", "Hit Rate@10"].map(label => <th key={label} scope="col" className="px-3 py-2 text-right">{label}</th>)}
+          </tr></thead>
+          <tbody>{methods.map(([key]) => <tr className="border-b border-ink-700 last:border-0" key={key}>
+            <th scope="row" className="py-2 pr-4 text-left font-medium">{rankingLabels[key]}</th>
+            {benchmarkMetrics.map(metric => <td className="px-3 py-2 text-right tabular-nums" key={metric}>{percent.format(evaluation.methods[key][metric])}</td>)}
+          </tr>)}</tbody>
+        </table></div>
+      </details>}
 
       {browse && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-600 p-4 text-sm text-mist-300"><span>Bạn đang xem catalog. Sở thích đã lưu vẫn được giữ lại.</span><button type="button" disabled={allBusy} className="font-semibold text-lime-300" onClick={() => void refresh(false)}>Quay lại gợi ý cá nhân</button></div>}
       {!busy && !browse && missingArtists.length > 0 && <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.04] p-4"><p className="text-sm text-amber-200">Chưa có bài cho <strong>{missingArtists.join(", ")}</strong>.</p><p className="mt-2 text-sm text-mist-300">{metadataUnavailable ? "MusicBrainz đang bận. Bạn có thể thử tải lại gợi ý sau." : metadataAmbiguous ? "Có nghệ sĩ trùng tên. Hãy thử tìm bằng tên bài ở trên." : "Bạn có thể thử tìm bằng tên bài ở trên hoặc mở Spotify."}</p><div className="mt-3 flex flex-wrap gap-2">{missingArtists.map(name => <Link key={name} href={`/search?q=${encodeURIComponent(name)}`} className={`${button} !py-2`}><Search size={14} />Tìm {name}</Link>)}</div></div>}
@@ -228,8 +271,7 @@ export function DiscoveryPanel() {
       {busy && <div role="status" className="flex items-center gap-3 rounded-2xl border border-ink-700 p-6 text-sm text-mist-300"><LoaderCircle size={20} className="animate-spin" />Đang tìm bài phù hợp…</div>}
 
       {!busy && !loadError && data && items.length === 0 && empty && <div className="rounded-2xl border border-dashed border-ink-600 bg-ink-900/40 p-6 text-center sm:p-9"><span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-lime-400/10 text-lime-300"><Compass size={26} /></span><h3 className="text-lg font-semibold">{empty.title}</h3><p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-mist-300">{empty.description}</p>
-        {!!data.available_languages?.length && <p className="mt-3 text-sm text-mist-400">Ngôn ngữ hiện có: {data.available_languages.map(preferenceLabel).join(", ")}.{!data.available_moods?.includes("sad") && savedPrefs.moods.includes("sad") ? " Chưa có bài gắn tâm trạng Buồn." : ""}</p>}
-        <div className="mt-5 flex flex-wrap justify-center gap-3">{data.catalog_size !== 0 && !browse && <button type="button" className={primary} onClick={() => void refresh(true)}>Xem các bài hiện có</button>}<Link href={`/search?q=${encodeURIComponent(preferenceSearchQuery(savedPrefs))}`} className={button}><Search size={16} />Tìm trên Spotify</Link><button type="button" className={button} onClick={() => { setEditing(true); document.getElementById("music-preferences")?.scrollIntoView({ behavior: "smooth" }); }}>Chỉnh sở thích</button></div>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">{data.catalog_size !== 0 && !browse && <button type="button" className={primary} onClick={() => void refresh(true)}>Xem các bài hiện có</button>}<Link href={`/search?q=${encodeURIComponent(preferenceSearchQuery(savedPrefs.artists))}`} className={button}><Search size={16} />Tìm trên Spotify</Link><button type="button" className={button} onClick={() => { setEditing(true); document.getElementById("music-preferences")?.scrollIntoView({ behavior: "smooth" }); }}>Chỉnh sở thích</button></div>
       </div>}
 
       {!busy && <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">{items.map(track => <article key={track.id} className="rounded-2xl border border-ink-700 bg-ink-900 p-5 transition hover:border-lime-500/30">
