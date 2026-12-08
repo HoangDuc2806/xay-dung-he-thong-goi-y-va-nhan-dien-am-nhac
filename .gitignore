@@ -32,3 +32,6 @@ outputs/*
 !outputs/recognition-full-800/
 !outputs/kho-nhac-800-*/
 !outputs/kho-nhac-800-*/*.xlsx
+
+# Kết quả benchmark cũ (không dùng trong báo cáo)
+backend/artifacts/benchmark_*/
