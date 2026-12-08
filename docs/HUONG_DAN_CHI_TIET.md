@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử.** Đây là hướng dẫn cũ viết theo từng giai đoạn đầu của dự án; nhiều mục (ví dụ KNN, ListenBrainz, thuật toán gợi ý cũ) không còn nằm trong phạm vi báo cáo cuối. Xem [README](../README.md) để biết hiện trạng.
+
 # Music Discovery Vietnam (Giai đoạn 1: khung dự án)
 
 **Nghiên cứu thuật toán cập nhật 19/11/2026:** đã bổ sung Content-based, Collaborative/Hybrid và so sánh Landmark với MFCC + DTW. Xem [đối chiếu yêu cầu của thầy](docs/DOI_CHIEU_YEU_CAU_GIANG_VIEN.md) và [báo cáo nghiên cứu, số liệu thực nghiệm](docs/BAO_CAO_NGHIEN_CUU_THUAT_TOAN.md). Các mục trạng thái giai đoạn đầu bên dưới là lịch sử.
