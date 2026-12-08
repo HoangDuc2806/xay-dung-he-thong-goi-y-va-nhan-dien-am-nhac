@@ -3,7 +3,7 @@
 Hệ thống **nhận diện nhạc** và **gợi ý nhạc** cho người nghe Việt Nam (đồ án tốt nghiệp).
 
 - **Nhận diện:** landmark fingerprint, MFCC + DTW, Chromaprint/AcoustID, AudD và audio embedding (CLAP).
-- **Gợi ý:** content-based (TF-IDF + cosine), item/user KNN, hybrid và mô hình học từ lượt nghe (ListenBrainz).
+- **Gợi ý:** content-based (TF-IDF + cosine trên nghệ sĩ, album, thể loại, mood, thẻ nhạc) là phương pháp chính, kết hợp hybrid với dữ liệu lượt nghe (ListenBrainz).
 - **Phát nhạc:** Spotify Web Playback SDK. Spotify chỉ dùng để tìm, hiển thị và phát bài; việc xếp hạng gợi ý chạy trên kho nhạc của dự án.
 
 ## Công nghệ
