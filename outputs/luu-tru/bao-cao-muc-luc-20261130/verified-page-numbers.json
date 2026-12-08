@@ -1,0 +1,961 @@
+[
+  {
+    "name": "mdvn_heading_1000",
+    "text": "TÓM TẮT",
+    "roman": true,
+    "physical_page": 3,
+    "page": "i"
+  },
+  {
+    "name": "mdvn_heading_1001",
+    "text": "LỜI NÓI ĐẦU VÀ CẢM ƠN",
+    "roman": true,
+    "physical_page": 4,
+    "page": "ii"
+  },
+  {
+    "name": "mdvn_heading_1002",
+    "text": "CAM ĐOAN",
+    "roman": true,
+    "physical_page": 5,
+    "page": "iii"
+  },
+  {
+    "name": "mdvn_index_figures",
+    "text": "DANH MỤC HÌNH ẢNH",
+    "roman": true,
+    "physical_page": 8,
+    "page": "vi"
+  },
+  {
+    "name": "mdvn_index_tables",
+    "text": "DANH MỤC BẢNG",
+    "roman": true,
+    "physical_page": 10,
+    "page": "viii"
+  },
+  {
+    "name": "mdvn_heading_1003",
+    "text": "DANH MỤC CHỮ VIẾT TẮT",
+    "roman": true,
+    "physical_page": 11,
+    "page": "ix"
+  },
+  {
+    "name": "mdvn_heading_1004",
+    "text": "MỞ ĐẦU",
+    "roman": true,
+    "physical_page": 12,
+    "page": "x"
+  },
+  {
+    "name": "mdvn_heading_1005",
+    "text": "Lý do chọn đề tài",
+    "roman": true,
+    "physical_page": 12,
+    "page": "x"
+  },
+  {
+    "name": "mdvn_heading_1006",
+    "text": "Mục tiêu và phạm vi",
+    "roman": true,
+    "physical_page": 12,
+    "page": "x"
+  },
+  {
+    "name": "mdvn_heading_1007",
+    "text": "Phương pháp và bố cục",
+    "roman": true,
+    "physical_page": 12,
+    "page": "x"
+  },
+  {
+    "name": "mdvn_heading_1008",
+    "text": "CHƯƠNG 1 TỔNG QUAN VÀ CƠ SỞ LÝ THUYẾT",
+    "roman": false,
+    "physical_page": 13,
+    "page": "1"
+  },
+  {
+    "name": "mdvn_heading_1009",
+    "text": "1.1 Tổng quan bài toán và kiến trúc ứng dụng web",
+    "roman": false,
+    "physical_page": 13,
+    "page": "1"
+  },
+  {
+    "name": "mdvn_fig_1_1",
+    "text": "Hình 1.1 Nguyên lý trao đổi giữa các lớp của ứng dụng web",
+    "roman": false,
+    "physical_page": 13,
+    "page": "1"
+  },
+  {
+    "name": "mdvn_heading_1011",
+    "text": "1.2 Công nghệ giao diện và mô hình thành phần",
+    "roman": false,
+    "physical_page": 14,
+    "page": "2"
+  },
+  {
+    "name": "mdvn_fig_1_2",
+    "text": "Hình 1.2 Mô hình tái sử dụng thành phần giao diện",
+    "roman": false,
+    "physical_page": 14,
+    "page": "2"
+  },
+  {
+    "name": "mdvn_heading_1013",
+    "text": "1.3 Backend API và kiểm tra dữ liệu",
+    "roman": false,
+    "physical_page": 15,
+    "page": "3"
+  },
+  {
+    "name": "mdvn_fig_1_3",
+    "text": "Hình 1.3 Các bước kiểm tra và xử lý một yêu cầu API",
+    "roman": false,
+    "physical_page": 15,
+    "page": "3"
+  },
+  {
+    "name": "mdvn_heading_1015",
+    "text": "1.4 Cơ sở dữ liệu xác thực và phân quyền",
+    "roman": false,
+    "physical_page": 15,
+    "page": "3"
+  },
+  {
+    "name": "mdvn_fig_1_4",
+    "text": "Hình 1.4 Quan hệ giữa xác thực phiên và phân quyền từng dòng",
+    "roman": false,
+    "physical_page": 16,
+    "page": "4"
+  },
+  {
+    "name": "mdvn_heading_1017",
+    "text": "1.5 Âm thanh số và chuẩn hóa tín hiệu",
+    "roman": false,
+    "physical_page": 16,
+    "page": "4"
+  },
+  {
+    "name": "mdvn_fig_1_5",
+    "text": "Hình 1.5 Chuỗi chuẩn hóa và xử lý trong nhận diện bản ghi",
+    "roman": false,
+    "physical_page": 17,
+    "page": "5"
+  },
+  {
+    "name": "mdvn_fig_1_6",
+    "text": "Hình 1.6 Dạng sóng của một đoạn âm thanh trong source",
+    "roman": false,
+    "physical_page": 17,
+    "page": "5"
+  },
+  {
+    "name": "mdvn_heading_1020",
+    "text": "1.6 Phân tích phổ và biến đổi Fourier ngắn hạn",
+    "roman": false,
+    "physical_page": 17,
+    "page": "5"
+  },
+  {
+    "name": "mdvn_fig_1_7",
+    "text": "Hình 1.7 Biểu thức STFT và khóa đặc trưng Landmark",
+    "roman": false,
+    "physical_page": 18,
+    "page": "6"
+  },
+  {
+    "name": "mdvn_fig_1_8",
+    "text": "Hình 1.8 Phổ thời gian tần số của cùng đoạn audio minh họa",
+    "roman": false,
+    "physical_page": 18,
+    "page": "6"
+  },
+  {
+    "name": "mdvn_heading_1023",
+    "text": "1.7 Nhận diện bằng Landmark fingerprint",
+    "roman": false,
+    "physical_page": 19,
+    "page": "7"
+  },
+  {
+    "name": "mdvn_fig_1_9",
+    "text": "Hình 1.9 Minh họa đỉnh phổ và cách ghép cặp Landmark",
+    "roman": false,
+    "physical_page": 19,
+    "page": "7"
+  },
+  {
+    "name": "mdvn_heading_1025",
+    "text": "1.8 Đặc trưng MFCC và bao phổ âm thanh",
+    "roman": false,
+    "physical_page": 20,
+    "page": "8"
+  },
+  {
+    "name": "mdvn_fig_1_10",
+    "text": "Hình 1.10 Quy trình tạo chuỗi MFCC trong đồ án",
+    "roman": false,
+    "physical_page": 20,
+    "page": "8"
+  },
+  {
+    "name": "mdvn_fig_1_11",
+    "text": "Hình 1.11 Thang Mel và biểu thức hệ số MFCC",
+    "roman": false,
+    "physical_page": 20,
+    "page": "8"
+  },
+  {
+    "name": "mdvn_heading_1028",
+    "text": "1.9 Căn chỉnh chuỗi bằng subsequence DTW",
+    "roman": false,
+    "physical_page": 21,
+    "page": "9"
+  },
+  {
+    "name": "mdvn_fig_1_12",
+    "text": "Hình 1.12 Ví dụ ma trận chi phí và đường căn chỉnh",
+    "roman": false,
+    "physical_page": 21,
+    "page": "9"
+  },
+  {
+    "name": "mdvn_fig_1_13",
+    "text": "Hình 1.13 Các nhánh truy hồi DTW được sử dụng trong source",
+    "roman": false,
+    "physical_page": 21,
+    "page": "9"
+  },
+  {
+    "name": "mdvn_heading_1031",
+    "text": "1.10 Audio embedding và mô hình CLAP",
+    "roman": false,
+    "physical_page": 22,
+    "page": "10"
+  },
+  {
+    "name": "mdvn_fig_1_14",
+    "text": "Hình 1.14 Quá trình tạo vector âm thanh bằng CLAP",
+    "roman": false,
+    "physical_page": 22,
+    "page": "10"
+  },
+  {
+    "name": "mdvn_fig_1_15",
+    "text": "Hình 1.15 Minh họa ý nghĩa hình học của độ tương đồng cosine",
+    "roman": false,
+    "physical_page": 22,
+    "page": "10"
+  },
+  {
+    "name": "mdvn_heading_1034",
+    "text": "1.11 Gợi ý nội dung bằng TF IDF",
+    "roman": false,
+    "physical_page": 23,
+    "page": "11"
+  },
+  {
+    "name": "mdvn_fig_1_16",
+    "text": "Hình 1.16 Quy trình gợi ý từ metadata",
+    "roman": false,
+    "physical_page": 23,
+    "page": "11"
+  },
+  {
+    "name": "mdvn_fig_1_17",
+    "text": "Hình 1.17 TF IDF nhị phân và độ tương đồng cosine",
+    "roman": false,
+    "physical_page": 23,
+    "page": "11"
+  },
+  {
+    "name": "mdvn_heading_1037",
+    "text": "1.12 Biểu diễn sở thích bằng phân rã ma trận SVD",
+    "roman": false,
+    "physical_page": 24,
+    "page": "12"
+  },
+  {
+    "name": "mdvn_fig_1_18",
+    "text": "Hình 1.18 Quy trình học và sử dụng vector tiềm ẩn",
+    "roman": false,
+    "physical_page": 24,
+    "page": "12"
+  },
+  {
+    "name": "mdvn_fig_1_19",
+    "text": "Hình 1.19 Các bước tạo vector bài và vector gu từ SVD",
+    "roman": false,
+    "physical_page": 24,
+    "page": "12"
+  },
+  {
+    "name": "mdvn_heading_1040",
+    "text": "1.13 Hybrid và bài toán khởi đầu lạnh",
+    "roman": false,
+    "physical_page": 25,
+    "page": "13"
+  },
+  {
+    "name": "mdvn_fig_1_20",
+    "text": "Hình 1.20 Các nguồn điểm và bước kết hợp Hybrid",
+    "roman": false,
+    "physical_page": 25,
+    "page": "13"
+  },
+  {
+    "name": "mdvn_fig_1_21",
+    "text": "Hình 1.21 Công thức kết hợp điểm đã chuẩn hóa",
+    "roman": false,
+    "physical_page": 25,
+    "page": "13"
+  },
+  {
+    "name": "mdvn_heading_1043",
+    "text": "1.14 Gợi ý từ nhãn mô tả âm thanh",
+    "roman": false,
+    "physical_page": 26,
+    "page": "14"
+  },
+  {
+    "name": "mdvn_fig_1_22",
+    "text": "Hình 1.22 Quy trình tạo nhãn audio và gợi ý có giải thích",
+    "roman": false,
+    "physical_page": 26,
+    "page": "14"
+  },
+  {
+    "name": "mdvn_heading_1045",
+    "text": "1.15 Giao thức đánh giá mô hình",
+    "roman": false,
+    "physical_page": 26,
+    "page": "14"
+  },
+  {
+    "name": "mdvn_fig_1_23",
+    "text": "Hình 1.23 Các chỉ số xếp hạng và tỷ lệ chấp nhận nhầm",
+    "roman": false,
+    "physical_page": 27,
+    "page": "15"
+  },
+  {
+    "name": "mdvn_fig_1_24",
+    "text": "Hình 1.24 Vai trò của train validation và test theo thời gian",
+    "roman": false,
+    "physical_page": 27,
+    "page": "15"
+  },
+  {
+    "name": "mdvn_heading_1048",
+    "text": "1.16 Các dịch vụ âm nhạc tích hợp",
+    "roman": false,
+    "physical_page": 28,
+    "page": "16"
+  },
+  {
+    "name": "mdvn_heading_1049",
+    "text": "1.17 Kết luận chương 1",
+    "roman": false,
+    "physical_page": 28,
+    "page": "16"
+  },
+  {
+    "name": "mdvn_table_1_1",
+    "text": "Bảng 1.1 Liên hệ giữa lý thuyết và các nhiệm vụ của đồ án",
+    "roman": false,
+    "physical_page": 28,
+    "page": "16"
+  },
+  {
+    "name": "mdvn_heading_1051",
+    "text": "CHƯƠNG 2 DỮ LIỆU MÔ HÌNH VÀ ĐÁNH GIÁ",
+    "roman": false,
+    "physical_page": 29,
+    "page": "17"
+  },
+  {
+    "name": "mdvn_heading_1052",
+    "text": "2.1 Tổng quan các phương pháp có trong mã nguồn",
+    "roman": false,
+    "physical_page": 29,
+    "page": "17"
+  },
+  {
+    "name": "mdvn_table_2_1",
+    "text": "Bảng 2.1 Danh mục phương pháp được triển khai",
+    "roman": false,
+    "physical_page": 29,
+    "page": "17"
+  },
+  {
+    "name": "mdvn_heading_1054",
+    "text": "2.2 Dataset nhận diện và gợi ý từ âm thanh",
+    "roman": false,
+    "physical_page": 29,
+    "page": "17"
+  },
+  {
+    "name": "mdvn_fig_2_1",
+    "text": "Hình 2.1 Phân biệt hai nguồn dữ liệu chính của đồ án",
+    "roman": false,
+    "physical_page": 30,
+    "page": "18"
+  },
+  {
+    "name": "mdvn_table_2_2",
+    "text": "Bảng 2.2 Phân bố nhãn thể loại của kho 800 mục",
+    "roman": false,
+    "physical_page": 30,
+    "page": "18"
+  },
+  {
+    "name": "mdvn_fig_2_2",
+    "text": "Hình 2.2 Phân bố thể loại nguồn của 800 mục âm thanh",
+    "roman": false,
+    "physical_page": 31,
+    "page": "19"
+  },
+  {
+    "name": "mdvn_fig_2_3",
+    "text": "Hình 2.3 Số mục theo nhóm tài khoản phân phối dataset",
+    "roman": false,
+    "physical_page": 31,
+    "page": "19"
+  },
+  {
+    "name": "mdvn_fig_2_4",
+    "text": "Hình 2.4 Phân bố thời lượng toàn bản ghi của dataset",
+    "roman": false,
+    "physical_page": 32,
+    "page": "20"
+  },
+  {
+    "name": "mdvn_heading_1060",
+    "text": "2.3 Tiền xử lý và xây dựng kho tham chiếu",
+    "roman": false,
+    "physical_page": 32,
+    "page": "20"
+  },
+  {
+    "name": "mdvn_fig_2_5",
+    "text": "Hình 2.5 Các thành phần cần đi cùng một phiên kho tham chiếu",
+    "roman": false,
+    "physical_page": 32,
+    "page": "20"
+  },
+  {
+    "name": "mdvn_heading_1062",
+    "text": "2.4 Landmark fingerprint trong dự án",
+    "roman": false,
+    "physical_page": 33,
+    "page": "21"
+  },
+  {
+    "name": "mdvn_heading_1063",
+    "text": "2.5 MFCC và subsequence DTW trong dự án",
+    "roman": false,
+    "physical_page": 33,
+    "page": "21"
+  },
+  {
+    "name": "mdvn_heading_1064",
+    "text": "2.6 CLAP trong nhận diện nội bộ",
+    "roman": false,
+    "physical_page": 34,
+    "page": "22"
+  },
+  {
+    "name": "mdvn_heading_1065",
+    "text": "2.7 Giao thức và kết quả nhận diện",
+    "roman": false,
+    "physical_page": 34,
+    "page": "22"
+  },
+  {
+    "name": "mdvn_table_2_3",
+    "text": "Bảng 2.3 Nhận diện trên cùng bộ test của kho full",
+    "roman": false,
+    "physical_page": 34,
+    "page": "22"
+  },
+  {
+    "name": "mdvn_fig_2_6",
+    "text": "Hình 2.6 Recall trong kho và tỷ lệ nhận nhầm ngoài kho",
+    "roman": false,
+    "physical_page": 35,
+    "page": "23"
+  },
+  {
+    "name": "mdvn_fig_2_7",
+    "text": "Hình 2.7 Độ trễ p50 và p95 của ba phương pháp nhận diện",
+    "roman": false,
+    "physical_page": 35,
+    "page": "23"
+  },
+  {
+    "name": "mdvn_fig_2_8",
+    "text": "Hình 2.8 Ảnh hưởng của điều kiện âm thanh tới recall",
+    "roman": false,
+    "physical_page": 36,
+    "page": "24"
+  },
+  {
+    "name": "mdvn_heading_1070",
+    "text": "2.8 Tích hợp và đánh giá dịch vụ ngoài",
+    "roman": false,
+    "physical_page": 36,
+    "page": "24"
+  },
+  {
+    "name": "mdvn_heading_1071",
+    "text": "2.9 Dataset gợi ý ListenBrainz và cách chia",
+    "roman": false,
+    "physical_page": 37,
+    "page": "25"
+  },
+  {
+    "name": "mdvn_fig_2_9",
+    "text": "Hình 2.9 Pipeline chuẩn bị dữ liệu tương tác ListenBrainz",
+    "roman": false,
+    "physical_page": 37,
+    "page": "25"
+  },
+  {
+    "name": "mdvn_table_2_4",
+    "text": "Bảng 2.4 Quy mô và cách chia dữ liệu gợi ý",
+    "roman": false,
+    "physical_page": 37,
+    "page": "25"
+  },
+  {
+    "name": "mdvn_heading_1074",
+    "text": "2.10 Các phương pháp gợi ý trong phạm vi báo cáo",
+    "roman": false,
+    "physical_page": 38,
+    "page": "26"
+  },
+  {
+    "name": "mdvn_heading_1075",
+    "text": "2.11 Kết quả gợi ý trên cùng tập test",
+    "roman": false,
+    "physical_page": 39,
+    "page": "27"
+  },
+  {
+    "name": "mdvn_table_2_5",
+    "text": "Bảng 2.5 Kết quả gợi ý mới với K bằng 10",
+    "roman": false,
+    "physical_page": 39,
+    "page": "27"
+  },
+  {
+    "name": "mdvn_fig_2_10",
+    "text": "Hình 2.10 Recall và nDCG của các phương pháp được trình bày",
+    "roman": false,
+    "physical_page": 40,
+    "page": "28"
+  },
+  {
+    "name": "mdvn_fig_2_11",
+    "text": "Hình 2.11 Độ phủ catalog của các phương pháp gợi ý",
+    "roman": false,
+    "physical_page": 40,
+    "page": "28"
+  },
+  {
+    "name": "mdvn_heading_1079",
+    "text": "2.12 Gợi ý nội dung trực tiếp từ kho âm thanh",
+    "roman": false,
+    "physical_page": 40,
+    "page": "28"
+  },
+  {
+    "name": "mdvn_table_2_6",
+    "text": "Bảng 2.6 Đánh giá nhất quán thể loại của nhánh audio content",
+    "roman": false,
+    "physical_page": 41,
+    "page": "29"
+  },
+  {
+    "name": "mdvn_fig_2_12",
+    "text": "Hình 2.12 So sánh nhất quán thể loại với lựa chọn ngẫu nhiên",
+    "roman": false,
+    "physical_page": 42,
+    "page": "30"
+  },
+  {
+    "name": "mdvn_heading_1082",
+    "text": "2.13 Giới hạn và kế hoạch đánh giá tiếp",
+    "roman": false,
+    "physical_page": 42,
+    "page": "30"
+  },
+  {
+    "name": "mdvn_heading_1083",
+    "text": "2.14 Kết luận chương 2",
+    "roman": false,
+    "physical_page": 42,
+    "page": "30"
+  },
+  {
+    "name": "mdvn_heading_1084",
+    "text": "CHƯƠNG 3 KIẾN TRÚC VÀ THIẾT KẾ HỆ THỐNG",
+    "roman": false,
+    "physical_page": 43,
+    "page": "31"
+  },
+  {
+    "name": "mdvn_heading_1085",
+    "text": "3.1 Yêu cầu và tác nhân hệ thống",
+    "roman": false,
+    "physical_page": 43,
+    "page": "31"
+  },
+  {
+    "name": "mdvn_fig_3_1",
+    "text": "Hình 3.1 Sơ đồ use case tổng thể của ứng dụng",
+    "roman": false,
+    "physical_page": 43,
+    "page": "31"
+  },
+  {
+    "name": "mdvn_table_3_1",
+    "text": "Bảng 3.1 Đặc tả các nhóm use case",
+    "roman": false,
+    "physical_page": 44,
+    "page": "32"
+  },
+  {
+    "name": "mdvn_heading_1088",
+    "text": "3.2 Kiến trúc thành phần",
+    "roman": false,
+    "physical_page": 44,
+    "page": "32"
+  },
+  {
+    "name": "mdvn_fig_3_2",
+    "text": "Hình 3.2 Kiến trúc thành phần và các đường trao đổi chính",
+    "roman": false,
+    "physical_page": 45,
+    "page": "33"
+  },
+  {
+    "name": "mdvn_heading_1090",
+    "text": "3.3 Thiết kế dữ liệu",
+    "roman": false,
+    "physical_page": 46,
+    "page": "34"
+  },
+  {
+    "name": "mdvn_fig_3_3",
+    "text": "Hình 3.3 Quan hệ dữ liệu nghiệp vụ chính",
+    "roman": false,
+    "physical_page": 46,
+    "page": "34"
+  },
+  {
+    "name": "mdvn_table_3_2",
+    "text": "Bảng 3.2 Vai trò các nhóm dữ liệu",
+    "roman": false,
+    "physical_page": 46,
+    "page": "34"
+  },
+  {
+    "name": "mdvn_heading_1093",
+    "text": "3.4 Thiết kế API và hợp đồng kết quả",
+    "roman": false,
+    "physical_page": 47,
+    "page": "35"
+  },
+  {
+    "name": "mdvn_table_3_3",
+    "text": "Bảng 3.3 Các API trọng tâm",
+    "roman": false,
+    "physical_page": 47,
+    "page": "35"
+  },
+  {
+    "name": "mdvn_heading_1095",
+    "text": "3.5 Sơ đồ tuần tự xác thực và phân quyền",
+    "roman": false,
+    "physical_page": 48,
+    "page": "36"
+  },
+  {
+    "name": "mdvn_fig_3_4",
+    "text": "Hình 3.4 Tuần tự đăng nhập và truy cập API bảo vệ",
+    "roman": false,
+    "physical_page": 48,
+    "page": "36"
+  },
+  {
+    "name": "mdvn_heading_1097",
+    "text": "3.6 Sơ đồ tuần tự tìm kiếm và phát Spotify",
+    "roman": false,
+    "physical_page": 49,
+    "page": "37"
+  },
+  {
+    "name": "mdvn_fig_3_5",
+    "text": "Hình 3.5 Tuần tự tìm kiếm kết nối và phát Spotify",
+    "roman": false,
+    "physical_page": 49,
+    "page": "37"
+  },
+  {
+    "name": "mdvn_heading_1099",
+    "text": "3.7 Sơ đồ tuần tự nhận diện nội bộ",
+    "roman": false,
+    "physical_page": 50,
+    "page": "38"
+  },
+  {
+    "name": "mdvn_fig_3_6",
+    "text": "Hình 3.6 Tuần tự nhận diện và so sánh các phương pháp nội bộ",
+    "roman": false,
+    "physical_page": 50,
+    "page": "38"
+  },
+  {
+    "name": "mdvn_heading_1101",
+    "text": "3.8 Sơ đồ tuần tự nhận diện bằng dịch vụ",
+    "roman": false,
+    "physical_page": 51,
+    "page": "39"
+  },
+  {
+    "name": "mdvn_fig_3_7",
+    "text": "Hình 3.7 Tuần tự nhận diện dịch vụ và ghi lịch sử",
+    "roman": false,
+    "physical_page": 51,
+    "page": "39"
+  },
+  {
+    "name": "mdvn_heading_1103",
+    "text": "3.9 Sơ đồ tuần tự gợi ý và phản hồi",
+    "roman": false,
+    "physical_page": 52,
+    "page": "40"
+  },
+  {
+    "name": "mdvn_fig_3_8",
+    "text": "Hình 3.8 Tuần tự xếp hạng gợi ý và cập nhật phản hồi",
+    "roman": false,
+    "physical_page": 52,
+    "page": "40"
+  },
+  {
+    "name": "mdvn_heading_1105",
+    "text": "3.10 Sơ đồ tuần tự thư viện cá nhân",
+    "roman": false,
+    "physical_page": 53,
+    "page": "41"
+  },
+  {
+    "name": "mdvn_fig_3_9",
+    "text": "Hình 3.9 Tuần tự quản lý playlist và yêu thích",
+    "roman": false,
+    "physical_page": 53,
+    "page": "41"
+  },
+  {
+    "name": "mdvn_heading_1107",
+    "text": "3.11 Sơ đồ tuần tự gợi ý và phát kho nội bộ",
+    "roman": false,
+    "physical_page": 54,
+    "page": "42"
+  },
+  {
+    "name": "mdvn_fig_3_10",
+    "text": "Hình 3.10 Tuần tự khám phá và nghe âm thanh nội bộ",
+    "roman": false,
+    "physical_page": 54,
+    "page": "42"
+  },
+  {
+    "name": "mdvn_heading_1109",
+    "text": "3.12 Thiết kế giao diện và xử lý trạng thái",
+    "roman": false,
+    "physical_page": 54,
+    "page": "42"
+  },
+  {
+    "name": "mdvn_heading_1110",
+    "text": "3.13 Kết luận chương 3",
+    "roman": false,
+    "physical_page": 55,
+    "page": "43"
+  },
+  {
+    "name": "mdvn_heading_1111",
+    "text": "CHƯƠNG 4 TRIỂN KHAI VÀ KẾT QUẢ THỰC HIỆN",
+    "roman": false,
+    "physical_page": 56,
+    "page": "44"
+  },
+  {
+    "name": "mdvn_heading_1112",
+    "text": "4.1 Tổ chức mã nguồn và công nghệ",
+    "roman": false,
+    "physical_page": 56,
+    "page": "44"
+  },
+  {
+    "name": "mdvn_fig_4_1",
+    "text": "Hình 4.1 Các nhóm chức năng của sản phẩm",
+    "roman": false,
+    "physical_page": 56,
+    "page": "44"
+  },
+  {
+    "name": "mdvn_table_4_1",
+    "text": "Bảng 4.1 Tổ chức source và sản phẩm tương ứng",
+    "roman": false,
+    "physical_page": 56,
+    "page": "44"
+  },
+  {
+    "name": "mdvn_heading_1115",
+    "text": "4.2 Các chức năng đã xây dựng",
+    "roman": false,
+    "physical_page": 57,
+    "page": "45"
+  },
+  {
+    "name": "mdvn_heading_1116",
+    "text": "4.3 Quy trình chuẩn bị và chạy hệ thống",
+    "roman": false,
+    "physical_page": 57,
+    "page": "45"
+  },
+  {
+    "name": "mdvn_fig_4_2",
+    "text": "Hình 4.2 Tách chuẩn bị mô hình offline và phục vụ online",
+    "roman": false,
+    "physical_page": 57,
+    "page": "45"
+  },
+  {
+    "name": "mdvn_heading_1118",
+    "text": "4.4 Kết quả thực nghiệm đã có",
+    "roman": false,
+    "physical_page": 58,
+    "page": "46"
+  },
+  {
+    "name": "mdvn_heading_1119",
+    "text": "4.5 Kiểm thử chức năng và cách ghi nhận bằng chứng",
+    "roman": false,
+    "physical_page": 59,
+    "page": "47"
+  },
+  {
+    "name": "mdvn_fig_4_3",
+    "text": "Hình 4.3 Quy trình ghi nhận và tổng hợp kết quả kiểm thử",
+    "roman": false,
+    "physical_page": 59,
+    "page": "47"
+  },
+  {
+    "name": "mdvn_table_4_2",
+    "text": "Bảng 4.2 Kịch bản nghiệm thu và bằng chứng cần lưu",
+    "roman": false,
+    "physical_page": 59,
+    "page": "47"
+  },
+  {
+    "name": "mdvn_heading_1122",
+    "text": "4.6 Công việc đang hoàn thiện và các hạn chế",
+    "roman": false,
+    "physical_page": 60,
+    "page": "48"
+  },
+  {
+    "name": "mdvn_heading_1123",
+    "text": "4.7 Lộ trình tiếp theo",
+    "roman": false,
+    "physical_page": 60,
+    "page": "48"
+  },
+  {
+    "name": "mdvn_heading_1124",
+    "text": "4.8 Kết luận chương 4",
+    "roman": false,
+    "physical_page": 61,
+    "page": "49"
+  },
+  {
+    "name": "mdvn_heading_1125",
+    "text": "KẾT LUẬN",
+    "roman": false,
+    "physical_page": 62,
+    "page": "50"
+  },
+  {
+    "name": "mdvn_heading_1126",
+    "text": "TÀI LIỆU THAM KHẢO",
+    "roman": false,
+    "physical_page": 63,
+    "page": "51"
+  },
+  {
+    "name": "mdvn_heading_1127",
+    "text": "PHỤ LỤC A ĐỐI CHIẾU SOURCE VÀ DỮ LIỆU",
+    "roman": false,
+    "physical_page": 65,
+    "page": "53"
+  },
+  {
+    "name": "mdvn_heading_1128",
+    "text": "A.1 Đường dẫn mã nguồn",
+    "roman": false,
+    "physical_page": 65,
+    "page": "53"
+  },
+  {
+    "name": "mdvn_table_A_1",
+    "text": "Bảng A.1 Đối chiếu nội dung với file triển khai",
+    "roman": false,
+    "physical_page": 65,
+    "page": "53"
+  },
+  {
+    "name": "mdvn_heading_1130",
+    "text": "A.2 Artifact được dùng cho các bảng",
+    "roman": false,
+    "physical_page": 65,
+    "page": "53"
+  },
+  {
+    "name": "mdvn_heading_1131",
+    "text": "A.3 Nguồn dataset và truy nguyên",
+    "roman": false,
+    "physical_page": 66,
+    "page": "54"
+  },
+  {
+    "name": "mdvn_heading_1132",
+    "text": "A.4 Tái lập kết quả",
+    "roman": false,
+    "physical_page": 67,
+    "page": "55"
+  },
+  {
+    "name": "mdvn_heading_1133",
+    "text": "PHỤ LỤC B CÁC ẢNH GIAO DIỆN CẦN BỔ SUNG",
+    "roman": false,
+    "physical_page": 68,
+    "page": "56"
+  },
+  {
+    "name": "mdvn_table_B_1",
+    "text": "Bảng B.1 Các ảnh chụp cần hoàn thiện trước khi nộp",
+    "roman": false,
+    "physical_page": 68,
+    "page": "56"
+  }
+]

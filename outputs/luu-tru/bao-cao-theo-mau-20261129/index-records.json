@@ -1,0 +1,812 @@
+[
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1000",
+    "text": "TÓM TẮT",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1001",
+    "text": "LỜI NÓI ĐẦU VÀ CẢM ƠN",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1002",
+    "text": "CAM ĐOAN",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1003",
+    "text": "DANH MỤC CHỮ VIẾT TẮT",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1004",
+    "text": "MỞ ĐẦU",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1005",
+    "text": "Lý do chọn đề tài",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1006",
+    "text": "Mục tiêu và phạm vi",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1007",
+    "text": "Phương pháp và bố cục",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1008",
+    "text": "CHƯƠNG 1 TỔNG QUAN VÀ CƠ SỞ LÝ THUYẾT",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1009",
+    "text": "1.1 Tổng quan bài toán và kiến trúc ứng dụng web",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_1",
+    "text": "Hình 1.1 Nguyên lý trao đổi giữa các lớp của ứng dụng web",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1011",
+    "text": "1.2 Công nghệ giao diện và mô hình thành phần",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_2",
+    "text": "Hình 1.2 Mô hình tái sử dụng thành phần giao diện",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1013",
+    "text": "1.3 Backend API và kiểm tra dữ liệu",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_3",
+    "text": "Hình 1.3 Các bước kiểm tra và xử lý một yêu cầu API",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1015",
+    "text": "1.4 Cơ sở dữ liệu xác thực và phân quyền",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_4",
+    "text": "Hình 1.4 Quan hệ giữa xác thực phiên và phân quyền từng dòng",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1017",
+    "text": "1.5 Âm thanh số và chuẩn hóa tín hiệu",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_5",
+    "text": "Hình 1.5 Chuỗi chuẩn hóa và xử lý trong nhận diện bản ghi",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_6",
+    "text": "Hình 1.6 Dạng sóng của một đoạn âm thanh trong source",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1020",
+    "text": "1.6 Phân tích phổ và biến đổi Fourier ngắn hạn",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_7",
+    "text": "Hình 1.7 Biểu thức STFT và khóa đặc trưng Landmark",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_8",
+    "text": "Hình 1.8 Phổ thời gian tần số của cùng đoạn audio minh họa",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1023",
+    "text": "1.7 Nhận diện bằng Landmark fingerprint",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_9",
+    "text": "Hình 1.9 Minh họa đỉnh phổ và cách ghép cặp Landmark",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1025",
+    "text": "1.8 Đặc trưng MFCC và bao phổ âm thanh",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_10",
+    "text": "Hình 1.10 Quy trình tạo chuỗi MFCC trong đồ án",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_11",
+    "text": "Hình 1.11 Thang Mel và biểu thức hệ số MFCC",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1028",
+    "text": "1.9 Căn chỉnh chuỗi bằng subsequence DTW",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_12",
+    "text": "Hình 1.12 Ví dụ ma trận chi phí và đường căn chỉnh",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_13",
+    "text": "Hình 1.13 Các nhánh truy hồi DTW được sử dụng trong source",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1031",
+    "text": "1.10 Audio embedding và mô hình CLAP",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_14",
+    "text": "Hình 1.14 Quá trình tạo vector âm thanh bằng CLAP",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_15",
+    "text": "Hình 1.15 Minh họa ý nghĩa hình học của độ tương đồng cosine",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1034",
+    "text": "1.11 Gợi ý nội dung bằng TF IDF",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_16",
+    "text": "Hình 1.16 Quy trình gợi ý từ metadata",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_17",
+    "text": "Hình 1.17 TF IDF nhị phân và độ tương đồng cosine",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1037",
+    "text": "1.12 Biểu diễn sở thích bằng phân rã ma trận SVD",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_18",
+    "text": "Hình 1.18 Quy trình học và sử dụng vector tiềm ẩn",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_19",
+    "text": "Hình 1.19 Các bước tạo vector bài và vector gu từ SVD",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1040",
+    "text": "1.13 Hybrid và bài toán khởi đầu lạnh",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_20",
+    "text": "Hình 1.20 Các nguồn điểm và bước kết hợp Hybrid",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_21",
+    "text": "Hình 1.21 Công thức kết hợp điểm đã chuẩn hóa",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1043",
+    "text": "1.14 Gợi ý từ nhãn mô tả âm thanh",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_22",
+    "text": "Hình 1.22 Quy trình tạo nhãn audio và gợi ý có giải thích",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1045",
+    "text": "1.15 Giao thức đánh giá mô hình",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_23",
+    "text": "Hình 1.23 Các chỉ số xếp hạng và tỷ lệ chấp nhận nhầm",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_1_24",
+    "text": "Hình 1.24 Vai trò của train validation và test theo thời gian",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1048",
+    "text": "1.16 Các dịch vụ âm nhạc tích hợp",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1049",
+    "text": "1.17 Kết luận chương 1",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_1_1",
+    "text": "Bảng 1.1 Liên hệ giữa lý thuyết và các nhiệm vụ của đồ án",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1051",
+    "text": "CHƯƠNG 2 DỮ LIỆU MÔ HÌNH VÀ ĐÁNH GIÁ",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1052",
+    "text": "2.1 Tổng quan các phương pháp có trong mã nguồn",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_2_1",
+    "text": "Bảng 2.1 Danh mục phương pháp được triển khai",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1054",
+    "text": "2.2 Dataset nhận diện và gợi ý từ âm thanh",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_1",
+    "text": "Hình 2.1 Phân biệt hai nguồn dữ liệu chính của đồ án",
+    "level": 0
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_2_2",
+    "text": "Bảng 2.2 Phân bố nhãn thể loại của kho 800 mục",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_2",
+    "text": "Hình 2.2 Phân bố thể loại nguồn của 800 mục âm thanh",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_3",
+    "text": "Hình 2.3 Số mục theo nhóm tài khoản phân phối dataset",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_4",
+    "text": "Hình 2.4 Phân bố thời lượng toàn bản ghi của dataset",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1060",
+    "text": "2.3 Tiền xử lý và xây dựng kho tham chiếu",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_5",
+    "text": "Hình 2.5 Các thành phần cần đi cùng một phiên kho tham chiếu",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1062",
+    "text": "2.4 Landmark fingerprint trong dự án",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1063",
+    "text": "2.5 MFCC và subsequence DTW trong dự án",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1064",
+    "text": "2.6 CLAP trong nhận diện nội bộ",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1065",
+    "text": "2.7 Giao thức và kết quả nhận diện",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_2_3",
+    "text": "Bảng 2.3 Nhận diện trên cùng bộ test của kho full",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_6",
+    "text": "Hình 2.6 Recall trong kho và tỷ lệ nhận nhầm ngoài kho",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_7",
+    "text": "Hình 2.7 Độ trễ p50 và p95 của ba phương pháp nhận diện",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_8",
+    "text": "Hình 2.8 Ảnh hưởng của điều kiện âm thanh tới recall",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1070",
+    "text": "2.8 Tích hợp và đánh giá dịch vụ ngoài",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1071",
+    "text": "2.9 Dataset gợi ý ListenBrainz và cách chia",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_9",
+    "text": "Hình 2.9 Pipeline chuẩn bị dữ liệu tương tác ListenBrainz",
+    "level": 0
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_2_4",
+    "text": "Bảng 2.4 Quy mô và cách chia dữ liệu gợi ý",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1074",
+    "text": "2.10 Các phương pháp gợi ý trong phạm vi báo cáo",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1075",
+    "text": "2.11 Kết quả gợi ý trên cùng tập test",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_2_5",
+    "text": "Bảng 2.5 Kết quả gợi ý mới với K bằng 10",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_10",
+    "text": "Hình 2.10 Recall và nDCG của các phương pháp được trình bày",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_11",
+    "text": "Hình 2.11 Độ phủ catalog của các phương pháp gợi ý",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1079",
+    "text": "2.12 Gợi ý nội dung trực tiếp từ kho âm thanh",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_2_6",
+    "text": "Bảng 2.6 Đánh giá nhất quán thể loại của nhánh audio content",
+    "level": 0
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_2_12",
+    "text": "Hình 2.12 So sánh nhất quán thể loại với lựa chọn ngẫu nhiên",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1082",
+    "text": "2.13 Giới hạn và kế hoạch đánh giá tiếp",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1083",
+    "text": "2.14 Kết luận chương 2",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1084",
+    "text": "CHƯƠNG 3 KIẾN TRÚC VÀ THIẾT KẾ HỆ THỐNG",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1085",
+    "text": "3.1 Yêu cầu và tác nhân hệ thống",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_1",
+    "text": "Hình 3.1 Sơ đồ use case tổng thể của ứng dụng",
+    "level": 0
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_3_1",
+    "text": "Bảng 3.1 Đặc tả các nhóm use case",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1088",
+    "text": "3.2 Kiến trúc thành phần",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_2",
+    "text": "Hình 3.2 Kiến trúc thành phần và các đường trao đổi chính",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1090",
+    "text": "3.3 Thiết kế dữ liệu",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_3",
+    "text": "Hình 3.3 Quan hệ dữ liệu nghiệp vụ chính",
+    "level": 0
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_3_2",
+    "text": "Bảng 3.2 Vai trò các nhóm dữ liệu",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1093",
+    "text": "3.4 Thiết kế API và hợp đồng kết quả",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_3_3",
+    "text": "Bảng 3.3 Các API trọng tâm",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1095",
+    "text": "3.5 Sơ đồ tuần tự xác thực và phân quyền",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_4",
+    "text": "Hình 3.4 Tuần tự đăng nhập và truy cập API bảo vệ",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1097",
+    "text": "3.6 Sơ đồ tuần tự tìm kiếm và phát Spotify",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_5",
+    "text": "Hình 3.5 Tuần tự tìm kiếm kết nối và phát Spotify",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1099",
+    "text": "3.7 Sơ đồ tuần tự nhận diện nội bộ",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_6",
+    "text": "Hình 3.6 Tuần tự nhận diện và so sánh các phương pháp nội bộ",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1101",
+    "text": "3.8 Sơ đồ tuần tự nhận diện bằng dịch vụ",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_7",
+    "text": "Hình 3.7 Tuần tự nhận diện dịch vụ và ghi lịch sử",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1103",
+    "text": "3.9 Sơ đồ tuần tự gợi ý và phản hồi",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_8",
+    "text": "Hình 3.8 Tuần tự xếp hạng gợi ý và cập nhật phản hồi",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1105",
+    "text": "3.10 Sơ đồ tuần tự thư viện cá nhân",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_9",
+    "text": "Hình 3.9 Tuần tự quản lý playlist và yêu thích",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1107",
+    "text": "3.11 Sơ đồ tuần tự gợi ý và phát kho nội bộ",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_3_10",
+    "text": "Hình 3.10 Tuần tự khám phá và nghe âm thanh nội bộ",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1109",
+    "text": "3.12 Thiết kế giao diện và xử lý trạng thái",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1110",
+    "text": "3.13 Kết luận chương 3",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1111",
+    "text": "CHƯƠNG 4 TRIỂN KHAI VÀ KẾT QUẢ THỰC HIỆN",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1112",
+    "text": "4.1 Tổ chức mã nguồn và công nghệ",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_4_1",
+    "text": "Hình 4.1 Các nhóm chức năng của sản phẩm",
+    "level": 0
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_4_1",
+    "text": "Bảng 4.1 Tổ chức source và sản phẩm tương ứng",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1115",
+    "text": "4.2 Các chức năng đã xây dựng",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1116",
+    "text": "4.3 Quy trình chuẩn bị và chạy hệ thống",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_4_2",
+    "text": "Hình 4.2 Tách chuẩn bị mô hình offline và phục vụ online",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1118",
+    "text": "4.4 Kết quả thực nghiệm đã có",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1119",
+    "text": "4.5 Kiểm thử chức năng và cách ghi nhận bằng chứng",
+    "level": 2
+  },
+  {
+    "kind": "Hình",
+    "name": "mdvn_fig_4_3",
+    "text": "Hình 4.3 Quy trình ghi nhận và tổng hợp kết quả kiểm thử",
+    "level": 0
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_4_2",
+    "text": "Bảng 4.2 Kịch bản nghiệm thu và bằng chứng cần lưu",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1122",
+    "text": "4.6 Công việc đang hoàn thiện và các hạn chế",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1123",
+    "text": "4.7 Lộ trình tiếp theo",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1124",
+    "text": "4.8 Kết luận chương 4",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1125",
+    "text": "KẾT LUẬN",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1126",
+    "text": "TÀI LIỆU THAM KHẢO",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1127",
+    "text": "PHỤ LỤC A ĐỐI CHIẾU SOURCE VÀ DỮ LIỆU",
+    "level": 1
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1128",
+    "text": "A.1 Đường dẫn mã nguồn",
+    "level": 2
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_A_1",
+    "text": "Bảng A.1 Đối chiếu nội dung với file triển khai",
+    "level": 0
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1130",
+    "text": "A.2 Artifact được dùng cho các bảng",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1131",
+    "text": "A.3 Nguồn dataset và truy nguyên",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1132",
+    "text": "A.4 Tái lập kết quả",
+    "level": 2
+  },
+  {
+    "kind": "heading",
+    "name": "mdvn_heading_1133",
+    "text": "PHỤ LỤC B CÁC ẢNH GIAO DIỆN CẦN BỔ SUNG",
+    "level": 1
+  },
+  {
+    "kind": "Bảng",
+    "name": "mdvn_table_B_1",
+    "text": "Bảng B.1 Các ảnh chụp cần hoàn thiện trước khi nộp",
+    "level": 0
+  }
+]

@@ -1,0 +1,218 @@
+TRƯỜNG ĐẠI HỌC KIẾN TRÚC ĐÀ NẴNG
+KHOA CÔNG NGHỆ THÔNG TIN
+
+
+BÁO CÁO ĐỒ ÁN TỐT NGHIỆP
+
+Đề tài: XÂY DỰNG HỆ THỐNG NGHE NHẠC THÔNG MINH TÍCH HỢP NHẬN DIỆN ÂM THANH VÀ GỢI Ý NHẠC
+Building an Intelligent Music System Integrating Audio Recognition and Music Recommendation
+
+
+
+
+
+
+
+
+
+
+
+Đà Nẵng, năm 2026
+TÓM TẮT
+Đề tài xây dựng Music Discovery Vietnam, một ứng dụng web tích hợp tìm kiếm và phát nhạc qua Spotify, nhận diện bài hát từ âm thanh và gợi ý âm nhạc theo sở thích. Báo cáo này mô tả phiên bản mã nguồn được đối chiếu ngày 21 tháng 11 năm 2026, cùng các kết quả thực nghiệm được lưu trong dự án. Trọng tâm là cách tổ chức dữ liệu, thuật toán, quy trình phục vụ và giới hạn của kết quả, thay vì chỉ trình bày giao diện.
+Hệ thống sử dụng Next.js và React ở frontend, FastAPI ở backend, Supabase Auth để xác thực và PostgreSQL qua Supabase để lưu dữ liệu nghiệp vụ. Chức năng gợi ý triển khai TF-IDF kết hợp cosine trên metadata, lọc cộng tác từ dữ liệu tương tác ListenBrainz và phương pháp Hybrid. Chức năng nhận diện có ba phương pháp nội bộ: Landmark, MFCC–DTW và Audio Embedding AI sử dụng CLAP huấn luyện sẵn; AudD và AcoustID là hai nguồn bên ngoài.
+Mô hình gợi ý đã được huấn luyện và đánh giá trên mẫu gồm 3.283 người nghe, 2.000 bản ghi và 167.468 sự kiện nghe. Trên tập kiểm tra theo thời gian, Hybrid đạt Recall@10 bằng 0,147921 và nDCG@10 bằng 0,119228. Trong phép thử nhận diện nội bộ, Landmark nhận diện đúng 136 trên 144 truy vấn thuộc kho tham chiếu; MFCC–DTW nhận diện đúng 76 trên 144 truy vấn. Audio Embedding AI nhận đúng 61/144 truy vấn trong kho và nhận nhầm 5/32 truy vấn ngoài kho; số liệu chỉ phản ánh tập thử nhỏ. Các kết quả này phản ánh một tập thử nhỏ, không đại diện cho toàn bộ âm nhạc thương mại.
+Thử nghiệm dịch vụ AudD trên 26 đoạn âm thanh cho 14 kết quả khớp tên bài và nghệ sĩ, 2 lượt không có kết quả và 10 lượt cần đối chiếu metadata. AcoustID bị lỗi khóa ứng dụng trong lần chạy nên chưa có kết quả nhận diện hợp lệ để so sánh. Báo cáo không diễn giải độ khớp metadata là xác suất nhận diện đúng và không xem lỗi cấu hình API là một lần thuật toán nhận sai.
+Từ khóa: nhận diện âm thanh, Landmark, MFCC, DTW, Audio Embedding AI, CLAP, gợi ý Hybrid, ListenBrainz.
+MỤC LỤC
+TÓM TẮT	2
+MỞ ĐẦU	5
+Lý do chọn đề tài	5
+Mục tiêu và phạm vi	5
+Phương pháp thực hiện và tổ chức báo cáo	5
+CHƯƠNG 1  CƠ SỞ LÝ THUYẾT	6
+1.1 Nhận diện bài hát bằng đặc trưng âm thanh	6
+1.2 Landmark và căn chỉnh thời gian	6
+1.3 MFCC và DTW	6
+1.4 Audio embedding AI	7
+1.5 Hai nguồn nhận diện bên ngoài	7
+1.6 Nguyên lý gợi ý cần cho đồ án	7
+1.7 Đánh giá định lượng	7
+CHƯƠNG 2  PIPELINE DỮ LIỆU VÀ ĐÁNH GIÁ MÔ HÌNH	8
+2.1 Pipeline nhận diện	8
+2.2 Dataset nhận diện và cách chia	9
+2.3 Kết quả và so sánh ba phương pháp nhận diện	9
+2.4 Pipeline dữ liệu gợi ý	10
+2.5 Kết quả và so sánh mô hình gợi ý	11
+2.6 Giới hạn của phép so sánh	12
+CHƯƠNG 3  KIẾN TRÚC VÀ THIẾT KẾ HỆ THỐNG	13
+3.1 Tác nhân và use case	13
+3.2 Sơ đồ kiến trúc triển khai	13
+3.3 Thiết kế dữ liệu và quan hệ	14
+3.4 Thiết kế API và trao đổi dữ liệu	16
+3.5 Giao diện và luồng demo	16
+CHƯƠNG 4  TRIỂN KHAI VÀ KIỂM CHỨNG	18
+4.1 Tổ chức source và môi trường chạy	18
+4.2 Kiểm chứng chức năng nhận diện	18
+4.3 Kiểm chứng dịch vụ nhận diện bên ngoài	18
+4.4 Kiểm chứng gợi ý trên ứng dụng	19
+4.5 Điều kiện nghiệm thu và giới hạn còn lại	19
+KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN	21
+TÀI LIỆU THAM KHẢO	22
+PHỤ LỤC A  BẰNG CHỨNG VÀ TÁI LẬP	23
+A.1 Đối chiếu thuật toán với file nguồn	23
+A.2 Artifact dùng trong báo cáo	24
+A.3 Các lệnh tái lập chính	24
+A.4 Quy trình đối chiếu thủ công kết quả cloud	25
+
+MỞ ĐẦU
+Lý do chọn đề tài
+Người nghe có thể gặp một đoạn nhạc nhưng không biết tên bài, hoặc biết bài mình thích nhưng chưa tìm được nội dung tiếp theo phù hợp. Hai nhu cầu tương ứng với nhận diện bản ghi từ âm thanh và xếp hạng bài hát theo sở thích. Đề tài kết hợp các chức năng này trong một web nghe nhạc, tổ chức các nhánh thuật toán có thể so sánh và phân biệt phần tự cài đặt với dịch vụ tích hợp.
+Mục tiêu và phạm vi
+Đề tài hướng đến web nghe nhạc có xác thực và thư viện cá nhân; ít nhất hai phương pháp nhận diện được đánh giá trên cùng dữ liệu; các hướng gợi ý nội dung, cộng tác và kết hợp có số liệu kiểm tra.
+Phạm vi nhận diện nội bộ là nhận lại bản ghi đã được lập chỉ mục, không phải nhận mọi bài hát trên Internet hoặc nhận giai điệu ngân nga. AudD và AcoustID mở rộng phạm vi nhờ cơ sở dữ liệu của nhà cung cấp; đồ án không sở hữu hoặc kiểm soát toàn bộ cơ sở dữ liệu đó. Spotify được sử dụng để tìm và phát nhạc theo cơ chế tích hợp, không được xem là kho tệp âm thanh đã tải về để huấn luyện hay lập chỉ mục.
+Phạm vi gợi ý là xếp hạng các ứng viên có trong catalog và metadata tra cứu được. Dữ liệu huấn luyện cộng đồng lấy từ ListenBrainz độc lập; việc kết nối Spotify không đồng nghĩa hệ thống đã học toàn bộ lịch sử nghe Spotify của người dùng. Các hướng User-based CF, phân rã ma trận và mạng nơ-ron được trình bày như kiến thức liên quan hoặc hướng phát triển, không ghi nhận là chức năng đã triển khai.
+Phương pháp thực hiện và tổ chức báo cáo
+Quá trình thực hiện gồm khảo sát, thiết kế, cài đặt, chuẩn bị dữ liệu có nhãn, đánh giá và phân tích lỗi. Mã nguồn và artifact là bằng chứng; báo cáo không chứa khóa dịch vụ. Bốn chương lần lượt trình bày lý thuyết, phương pháp, thiết kế và kết quả. Phần cuối nêu giới hạn và cách tái lập.
+CHƯƠNG 1  CƠ SỞ LÝ THUYẾT
+Chương này chỉ trình bày các khái niệm cần để đọc pipeline và kết quả thực nghiệm ở Chương 2. Phạm vi nhận diện là tìm một bản ghi đã có trong kho tham chiếu từ đoạn âm thanh ngắn; phạm vi gợi ý là xếp hạng các bài ứng viên theo tín hiệu sở thích và tương tác.
+
+Hình 1.1  Từ đoạn thu đến kết quả nhận diện
+1.1 Nhận diện bài hát bằng đặc trưng âm thanh
+Âm thanh thu qua micro được chuẩn hóa, chuyển thành đặc trưng và so với đặc trưng của các bản ghi tham chiếu. Nếu bằng chứng dưới ngưỡng chấp nhận, hệ thống phải trả “không tìm thấy”. Việc có tên bài trong Spotify hoặc catalog metadata không đồng nghĩa đã có âm thanh tham chiếu để nhận diện. Một thuật toán cũng không thể bảo đảm đúng 100% đối với bản cover, bản phối khác, tiếng ồn lớn hoặc bài ngoài kho.
+1.2 Landmark và căn chỉnh thời gian
+Landmark chọn các đỉnh nổi bật trên phổ tần số theo thời gian, ghép hai đỉnh thành khóa gồm tần số và khoảng cách thời gian [1]. Các khóa của đoạn thu và bản gốc phải trùng, đồng thời tập trung vào cùng một độ lệch thời gian. Đây là đặc trưng để tìm cùng bản ghi; quá trình lập chỉ mục kho và hiệu chỉnh ngưỡng không phải huấn luyện mạng nơ-ron. Sơ đồ pipeline, tham số FFT và quy tắc bỏ phiếu nằm ở Chương 2.
+1.3 MFCC và DTW
+MFCC nén thông tin phổ theo thang Mel thành chuỗi vector âm sắc. Subsequence DTW căn chỉnh chuỗi truy vấn với một phần chuỗi tham chiếu khi vị trí bắt đầu của đoạn thu chưa biết [2]. Chi phí thấp hơn biểu thị hai chuỗi gần hơn trong không gian đặc trưng, nhưng chưa chứng minh chúng là cùng bản ghi. Với kho lớn, việc so từng bài có thể tốn chi phí tính toán.
+1.4 Audio embedding AI
+Audio embedding là vector do mạng học từ dữ liệu âm thanh tạo ra. Đồ án dùng CLAP bản huấn luyện sẵn cho âm nhạc [9]: đầu vào được chuyển thành log-Mel, đưa qua audio encoder và projection thành vector 512 chiều. Cosine đo độ giống giữa vector đoạn thu và các cửa sổ tham chiếu. CLAP được học từ cặp âm thanh–văn bản để biểu diễn nội dung âm thanh; vì vậy hai bài có phong cách tương tự vẫn có thể gần nhau dù không phải cùng bản ghi. Đồ án không fine-tune trọng số. Ngưỡng được hiệu chỉnh trên dữ liệu riêng; điểm cosine không được hiểu là xác suất đúng.
+1.5 Hai nguồn nhận diện bên ngoài
+AudD nhận đoạn âm thanh và trả metadata khi dịch vụ tìm thấy bài [3]. Nhánh AcoustID tạo fingerprint bằng Chromaprint trước khi gọi API tra cứu [4], [5]. Các dịch vụ có kho và điều kiện hoạt động riêng; một lỗi khóa, hết hạn mức hoặc mạng không được chấm như “bài không có trong kho”. Báo cáo không gán một thuật toán nội bộ cụ thể cho AudD khi nhà cung cấp không công bố đủ bằng chứng.
+1.6 Nguyên lý gợi ý cần cho đồ án
+Nhánh nội dung dùng TF-IDF trên nghệ sĩ, album, thể loại, tâm trạng và ngôn ngữ, rồi dùng cosine để xếp bài gần các bài người dùng thích. Nhánh cộng tác học quan hệ giữa các bài từ lịch sử nghe của nhiều người, nhờ vậy có thể giới thiệu một bài mới đối với người dùng dù bài đó không cùng nhãn với hạt giống. Hybrid kết hợp hai nguồn điểm; trọng số cần chọn trên tập validation. Chỉ lọc danh sách theo nhãn hoặc trả bài cùng nghệ sĩ chưa đủ chứng minh có hiệu ứng cộng tác.
+1.7 Đánh giá định lượng
+Với nhận diện, báo cáo số đoạn đúng trong kho, số bài ngoài kho bị nhận nhầm và độ trễ p50/p95; mẫu số là số truy vấn, không tự đổi thành số bài độc lập. Với gợi ý, Precision@10, Recall@10 và nDCG@10 đo tính phù hợp trên tập giữ lại theo thời gian; coverage đo độ rộng ứng viên. Cần tách validation để chọn tham số khỏi test dùng để báo cáo. Các phép thử bằng tệp số và nhiễu nhân tạo chưa thay cho phép thử qua loa–micro.
+CHƯƠNG 2  PIPELINE DỮ LIỆU VÀ ĐÁNH GIÁ MÔ HÌNH
+2.1 Pipeline nhận diện
+Người dùng chủ động ghi micro hoặc tải âm thanh. Endpoint nội bộ kiểm tra kiểu, dung lượng và thời lượng, giải mã về WAV PCM16 mono 11.025 Hz, sau đó chạy phương pháp được chọn. Ba nhánh được thử trên cùng một đoạn: Landmark tra khóa phổ theo độ lệch thời gian; MFCC–DTW so chuỗi âm sắc; Audio Embedding AI tạo vector CLAP và so với các cửa sổ tham chiếu. Mỗi nhánh có ngưỡng chấp nhận riêng. Backend trả tên bài, nguồn phương pháp và trạng thái không tìm thấy. Nhánh dịch vụ AudD/AcoustID được giữ riêng vì dùng kho và thời gian mạng khác với phép thử nội bộ.
+
+Hình 2.1  Ba phương pháp nhận diện trên cùng truy vấn
+Landmark dùng FFT 2.048 mẫu, bước nhảy 512, chọn các đỉnh phổ khoảng 260–3.500 Hz và tạo khóa BLAKE2s 64 bit từ cặp đỉnh. Truy vấn bỏ phiếu theo bài và độ lệch thời gian, yêu cầu tối thiểu 12 phiếu. MFCC dùng FFT 1.024, 40 ngân Mel và giữ 13 hệ số C1–C13; subsequence DTW cho phép đoạn thu bắt đầu ở vị trí bất kỳ. Hai bộ đặc trưng và phép so khớp này được cài trong `landmark_fingerprint.py` và `mfcc_dtw.py`.
+Nhánh AI cắt tham chiếu thành cửa sổ 8 giây, bước 4 giây; resample lên 48 kHz theo đầu vào của CLAP, tạo vector 512 chiều và chuẩn hóa L2. Khi truy vấn dài hơn một cửa sổ, hệ thống tính trung bình cosine trên các cửa sổ có vị trí tương ứng, chọn điểm tốt nhất theo bài rồi kiểm tra ngưỡng. Chỉ mục NPZ và báo cáo hiệu chỉnh được ghép bằng SHA-256; thiếu hoặc sai phiên bản trả lỗi sẵn sàng, không biến thành “không tìm thấy”. Mô hình cố định ở revision đã ghi trong artifact; không gọi API AI để suy luận.
+2.2 Dataset nhận diện và cách chia
+Bộ nhạc nội bộ được chuẩn bị từ 13 bản ghi có giấy phép mở trên Wikimedia Commons. Mỗi tệp trong manifest có định danh, tên bài, nghệ sĩ, nguồn, giấy phép và vai trò. Mười bản làm kho tham chiếu; một bản ngoài kho chỉ dùng hiệu chỉnh ngưỡng; hai bản ngoài kho chỉ dùng kiểm tra. Kho hiện lập chỉ mục tối đa 120 giây đầu mỗi bản. Đây là tập nhỏ cho đối chiếu thuật toán, không đại diện cho toàn bộ Spotify.
+Bảng 2.1  Phân chia dữ liệu nhận diện
+
+Tập calibration gồm 33 đoạn với các điều kiện sạch, nhiễu 10 dB và 0 dB. Tập test gồm 176 đoạn 8 giây: 144 đoạn từ 10 bài trong kho và 32 đoạn từ hai bài ngoài kho; mỗi vị trí được biến đổi theo sạch, biên độ ×0,3, nhiễu 10 dB và 0 dB. Các vị trí cắt test khác calibration. Nhiễu được sinh bằng máy tính theo seed cố định, không có bước phát loa và thu lại bằng micro trong bộ số liệu này.
+2.3 Kết quả và so sánh ba phương pháp nhận diện
+Bảng 2.2  Kết quả nhận diện trên tập test
+
+Landmark dẫn đầu về số đoạn trong kho nhận đúng ở tập này. CLAP chấp nhận nhầm ngoài kho ít hơn nhưng bỏ sót nhiều đoạn trong kho hơn và chạy chậm hơn trên CPU. Số liệu CLAP từ `audio_embedding_evaluation.json`; hai phương pháp còn lại từ benchmark ngày 21/11/2026, cùng manifest và vị trí thử. Ngưỡng CLAP chọn bằng calibration là cosine 0,998255; margin tối ưu trên calibration bằng 0, nên lần thử này chưa có điều kiện cách biệt dương giữa hai bài đứng đầu. Đây là một hạn chế của bộ hiệu chỉnh nhỏ.
+Ở điều kiện sạch, CLAP nhận đúng 30/36 đoạn trong kho; giảm biên độ xuống 0,3 chỉ còn 8/36; nhiễu 10 dB còn 18/36 và nhiễu 0 dB còn 5/36. Điều này cho thấy việc chỉ nêu tỷ lệ trên đoạn sạch sẽ đánh giá quá cao hiệu quả khi người dùng ghi qua thiết bị thật. Số liệu 176 đoạn không tương đương 176 bài. Kết quả hiện tại chưa đủ bằng chứng để thay Landmark bằng AI trong đường nhận diện mặc định; giao diện cung cấp lựa chọn AI và chế độ so sánh để phục vụ nghiên cứu.
+2.4 Pipeline dữ liệu gợi ý
+Dữ liệu nghe được lấy từ dump ListenBrainz [6], đọc theo luồng, loại bản ghi thiếu tên bài/nghệ sĩ và chuẩn hóa định danh. Catalog mô hình có 2.000 bài, mỗi bài đủ mức hỗ trợ tối thiểu; mẫu được chọn có 3.283 người và 167.468 lượt nghe từ 6.177.546 lượt đã đọc. Mốc tách theo thời gian là 12/11/2026 17:30:40 UTC: 144.628 sự kiện train, 22.840 sự kiện test. Validation nằm bên trong phần train để chọn cấu hình; lịch sử sau mốc không được dùng làm hạt giống trước khi dự đoán.
+
+Hình 2.2  Luồng xếp hạng gợi ý khi phục vụ
+Khi phục vụ, người dùng tạo hạt giống bằng thao tác thích/lưu bài hoặc lịch sử nghe ListenBrainz được chỉ định. Điểm nội dung được tính từ TF-IDF/cosine trên metadata; nhánh cộng tác dùng quan hệ nghe chung đã học offline. Hybrid kết hợp hai nguồn điểm đã chuẩn hóa, trọng số được chọn trên validation là 0,7 cho cộng tác và 0,3 cho nội dung. Bước sau cùng loại bài đã biết/đã ẩn, chặn nghệ sĩ và hạn chế lặp nghệ sĩ. Nếu chưa có hạt giống phù hợp, API công bố nhánh metadata hoặc phổ biến thực tế thay vì gắn nhãn cá nhân hóa quá mức.
+2.5 Kết quả và so sánh mô hình gợi ý
+Trên 1.154 người đủ điều kiện và 1.671 bài mục tiêu mới trong tập test, bốn cách xếp hạng được đánh giá trên cùng phép tách. Nhãn “Cộng tác” dưới đây là nhánh học quan hệ giữa các bài từ tương tác; nó không phải User-based CF tìm người A gần người B trực tiếp. Cách hoạt động được giải thích trong source và artifact; bảng tập trung vào kết quả để tránh lặp một phần lý thuyết thuật toán riêng.
+Bảng 2.3  Kết quả gợi ý trên tập test
+
+Hybrid nhỉnh hơn về Recall@10, nDCG@10 và độ phủ, còn nhánh cộng tác nhỉnh hơn Precision@10. Chênh lệch nhỏ giữa hai nhánh chưa chứng minh Hybrid luôn tốt hơn cho người dùng thật. Các bài mới tra được metadata có thể tham gia nhánh nội dung trước khi có đủ tương tác; kết nối Spotify chỉ hỗ trợ tìm và phát bài, không tự tạo lịch sử huấn luyện cho toàn bộ catalog Spotify.
+2.6 Giới hạn của phép so sánh
+Hai phép đo có đối tượng khác nhau: gợi ý đánh giá thứ tự bài đối với người nghe, còn nhận diện đánh giá tên bản ghi từ âm thanh. Bộ nhận diện có ít bài tham chiếu; dữ liệu mở có thể đã xuất hiện trong pretraining CLAP nhưng chưa kiểm chứng được. Ngưỡng chỉ dùng một bài ngoài kho để hiệu chỉnh. Cần mở rộng bản ghi và điều kiện qua loa–micro, cố định tập test chưa dùng hiệu chỉnh trước khi kết luận độ chính xác triển khai. Với gợi ý, cần bổ sung người dùng thật và các chỉ số đa dạng, tính mới; kết quả offline không thay thế phản hồi sử dụng.
+CHƯƠNG 3  KIẾN TRÚC VÀ THIẾT KẾ HỆ THỐNG
+3.1 Tác nhân và use case
+Tác nhân chính là người nghe đã đăng nhập; quản trị viên nghiên cứu chuẩn bị kho tham chiếu, lập chỉ mục và chạy đánh giá qua công cụ dòng lệnh. Spotify, AudD, AcoustID, MusicBrainz và Supabase là hệ thống ngoài có trách nhiệm riêng. Các use case trên giao diện gồm tìm và phát nhạc, quản lý danh sách chờ, lưu yêu thích/playlist, nhận diện qua micro hoặc tệp, và xem gợi ý từ sở thích/phản hồi. Người vận hành quản lý dữ liệu thực nghiệm, không thao tác qua một trang admin được giả định.
+
+Hình 3.1  Các use case của người nghe và người vận hành
+Đường nhận diện chỉ bắt đầu khi người dùng chủ động ghi âm hoặc chọn tệp. Với chế độ so sánh, cùng một đoạn được gửi qua ba thuật toán nội bộ. Khi người dùng cung cấp nhãn bài đã phát, giao diện tính đúng/sai và cho tải JSON của phiên đo. Kết quả từ kho nội bộ được ghi rõ nguồn; nhánh này không ghi lịch sử cơ sở dữ liệu như nhánh dịch vụ cấu hình.
+3.2 Sơ đồ kiến trúc triển khai
+Frontend Next.js/React chịu trách nhiệm giao diện, đăng nhập, ghi âm và trình phát Spotify. Backend FastAPI kiểm tra phiên, giới hạn tệp, chuẩn hóa dữ liệu và điều phối các service. Supabase Auth xác thực; PostgreSQL/Supabase lưu hồ sơ, phản hồi, thư viện và lịch sử nghiệp vụ. Các chỉ mục nhận diện và mô hình gợi ý nằm ở tệp JSON/NPZ cục bộ, không lưu bản âm thanh tải lên dài hạn. SQLite chỉ dùng cho một bộ đệm metadata khám phá.
+
+Hình 3.2  Các thành phần triển khai của hệ thống
+Luồng AI chạy cục bộ trên CPU backend: tệp WAV tạm → chuẩn hóa → CLAP → vector → chỉ mục NPZ → ngưỡng từ artifact đánh giá → kết quả. Checkpoint được pin phiên bản và kiểm tra SHA-256 của nguồn; API không tự tải mô hình trong lúc người dùng chờ. Khi thiếu checkpoint, chỉ mục hoặc báo cáo ngưỡng, API trả lỗi 503 để người vận hành biết cần chuẩn bị dữ liệu. Luồng AudD/AcoustID có gọi dịch vụ ngoài và phụ thuộc token, mạng, hạn mức.
+3.3 Thiết kế dữ liệu và quan hệ
+Các bảng nghiệp vụ sau phản ánh migration và route đang có; không đồng nhất chúng với kho đặc trưng AI. `music_catalog` chứa metadata dùng cho ứng viên gợi ý, còn tệp tham chiếu WAV/manifest và chỉ mục NPZ phục vụ nhận diện. Một hàng catalog không tự tạo fingerprint hay embedding cho bài tương ứng.
+Bảng 3.1  Các bảng dữ liệu nghiệp vụ
+
+
+Hình 3.3  Quan hệ nghiệp vụ chính của hồ sơ và catalog
+Manifest ghi nguồn và giấy phép của 13 bản mở. `local_recognition.npz` giữ đặc trưng Landmark/MFCC; `audio_embedding.npz` giữ 252 vector tham chiếu CLAP và metadata. `audio_embedding_evaluation.json` giữ ngưỡng và hash của index. Các artifact này không phải bảng trong PostgreSQL. Khi đổi tập âm thanh phải lập lại chỉ mục và hiệu chỉnh ngưỡng; ghép chỉ mục cũ với ngưỡng mới là lỗi triển khai.
+3.4 Thiết kế API và trao đổi dữ liệu
+Bảng 3.2  API trọng tâm
+
+Các endpoint nội bộ và so sánh yêu cầu đăng nhập, chỉ nhận WAV đã hỗ trợ và dùng giới hạn kích thước/tổng thời lượng. Mã 422 phản ánh đầu vào sai, 503 phản ánh mô hình/chỉ mục hoặc dịch vụ chưa sẵn sàng. Điểm khớp trả về là điểm của phương pháp, không phải phần trăm xác suất. Các khóa Spotify, AudD và AcoustID phải ở biến môi trường phía backend; tài liệu và ảnh báo cáo không chứa giá trị khóa.
+3.5 Giao diện và luồng demo
+Ứng dụng dùng nền tối, thanh điều hướng, danh sách bài và trình phát cố định. Trang Nhận diện có lựa chọn dịch vụ đang cấu hình, Landmark, MFCC–DTW, AI và chế độ so sánh; danh sách bài tham chiếu giới hạn kỳ vọng khi thử. Trang Khám phá thể hiện sở thích và bài gợi ý, nhận phản hồi thích/bỏ qua để xếp hạng lại. Trang chủ lấy dữ liệu Spotify theo tìm kiếm/chủ đề, không đồng bộ toàn bộ Spotify về kho ứng dụng.
+Trong buổi demo, chọn một đoạn có mặt trong kho để đối chiếu ba phương pháp, sau đó thử một bài ngoài kho để quan sát từ chối hoặc nhận nhầm. Với gợi ý, thích một vài bài rồi kiểm tra danh sách thay đổi và nhánh `algorithm` trả về; khi chỉ có metadata, không trình bày đó là kết quả User-based CF. Sơ đồ và bảng ở chương này mô tả hệ thống theo source; kiểm thử xuyên suốt OAuth, loa–micro và môi trường Supabase cần thực hiện trên máy trình diễn.
+CHƯƠNG 4  TRIỂN KHAI VÀ KIỂM CHỨNG
+4.1 Tổ chức source và môi trường chạy
+Frontend nằm trong `frontend` và có `package.json` riêng; lệnh npm phải chạy tại đó. Backend FastAPI nằm trong `backend`, dùng Python 3.12 và virtual environment. Các route nhận diện ở `app/routers/identify.py`; thuật toán Landmark, MFCC–DTW, Audio Embedding AI lần lượt ở `landmark_fingerprint.py`, `mfcc_dtw.py`, `audio_embedding.py`. Công cụ setup và đánh giá AI là `tools/setup_audio_embedding.py` và `tools/evaluate_audio_embedding.py`. Migration Supabase nằm trong `supabase/migrations`; JSON/NPZ thực nghiệm ở `backend/artifacts`.
+Mô hình CLAP `laion/larger_clap_music` được tải ở revision cố định, kiểm tra SHA-256 với nguồn chính thức và giữ trong `backend/data/models/clap-music` ngoài Git. Suy luận dùng audio encoder và projection trên CPU. Trọng số không được huấn luyện lại. Mô hình 776 MB cần được chuẩn bị trước khi demo; lần gọi đầu có thời gian nạp vào RAM ngoài độ trễ suy luận p50/p95 ở Chương 2.
+4.2 Kiểm chứng chức năng nhận diện
+API nhận diện nội bộ yêu cầu Bearer token. Các trường hợp thử gồm tệp WAV hợp lệ, tệp quá ngắn, phương pháp không hợp lệ, thiếu chỉ mục, chỉ mục không trùng báo cáo ngưỡng và một đoạn tham chiếu đã biết. Tích hợp mô hình thật trả đúng “Tranquility” cho đoạn 8 giây ở chế độ AI riêng và chế độ so sánh ba nhánh. Unit test vector tổng hợp xác nhận căn chỉnh vị trí và cách từ chối khi dưới ngưỡng; chúng không được tính vào tỷ lệ nhận diện.
+Tổng 176 truy vấn test trong Chương 2 được sinh từ 13 bản nhạc mở, có phân chia vai trò và điều kiện biến đổi cố định. Độ đúng của CLAP trên đoạn sạch là 30/36, giảm rõ khi giảm âm lượng. Chương trình hiện không đo microphone trong bộ kết quả này. Chế độ so sánh trên web cho phép người dùng đặt nhãn trước khi thu, xem đúng/sai từng nhánh và tải JSON phiên đo để thực hiện kiểm tra thực địa tiếp theo.
+4.3 Kiểm chứng dịch vụ nhận diện bên ngoài
+Phép thử AudD gửi 26 yêu cầu từ 13 bản ghi ở hai điều kiện sạch và nhiễu 10 dB. Cả 26 được xử lý hợp lệ: 14 lượt khớp chuỗi tên bài và nghệ sĩ, hai lượt không tìm thấy, mười lượt metadata khác cần đối chiếu thủ công. Tỷ lệ khớp metadata là 53,85%, chưa phải độ chính xác danh tính bản ghi đã kiểm toán. Độ trễ p50 là 1.363,21 ms, p95 là 1.826,64 ms; thời gian này gồm mạng và xử lý dịch vụ, không so trực tiếp với thời gian thuật toán nội bộ.
+AcoustID dừng sau hai yêu cầu lỗi. Chẩn đoán trả HTTP 400, mã dịch vụ 4 do khóa ứng dụng chưa hợp lệ. Vì chưa có phản hồi nhận diện hợp lệ, báo cáo không tính tỷ lệ đúng và không kết luận AcoustID kém hơn AudD. Cần cấu hình khóa ứng dụng hợp lệ và chạy lại trên cùng tập dữ liệu trước khi so sánh dịch vụ.
+4.4 Kiểm chứng gợi ý trên ứng dụng
+Mô hình học offline từ ListenBrainz và đánh giá theo thời gian như Chương 2. Khi phục vụ, API đọc hồ sơ, phản hồi, catalog và metadata mở rộng; hệ thống nhận hạt giống, tính điểm, áp dụng lọc bài đã biết hoặc bị ẩn và trả tên nhánh thực tế. Một lượt thích bài cập nhật hồ sơ xếp hạng ở lần gọi tiếp theo, không tự huấn luyện lại toàn bộ mô hình cộng đồng. Nếu hạt giống không có trong mô hình, nhánh nội dung hoặc metadata vẫn có thể cho kết quả trong phạm vi dữ liệu sẵn có.
+Độ bao phủ của catalog gợi ý và bài Spotify là hai tập khác nhau. Gợi ý không thể chọn tùy ý mọi bài Spotify khi chưa có định danh/metadata hoặc bằng chứng tương tác phù hợp. Số liệu offline ở Chương 2 kiểm tra phương pháp học trên mẫu ListenBrainz; thứ tự trên web còn chịu quy tắc ưu tiên nghệ sĩ và lọc, nên cần đánh giá xuyên suốt để đo chất lượng thực tế.
+4.5 Điều kiện nghiệm thu và giới hạn còn lại
+Bảng 4.1  Bằng chứng và giới hạn nghiệm thu
+
+Không có thí nghiệm nào trong báo cáo chứng minh nhận diện mọi bài trên Spotify hoặc đạt 100%. Những điều kiện chưa kiểm tra được nêu riêng để giảng viên có thể phân biệt chức năng đã chạy, kết quả đo và hướng hoàn thiện.
+KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+Đề tài đã hình thành kiến trúc web tích hợp nghe nhạc, nhận diện và gợi ý với các thành phần có trách nhiệm rõ ràng. Ba nhánh nhận diện nội bộ cho phép nghiên cứu và so sánh thuật toán trên dữ liệu có nhãn. Ba cách xếp hạng gợi ý gồm nội dung, cộng tác và Hybrid được cài đặt, cùng baseline phổ biến và giao thức kiểm tra theo thời gian.
+Kết quả hiện có cho thấy Landmark đạt tỷ lệ tìm đúng trong kho cao hơn MFCC–DTW và Audio Embedding AI và Audio Embedding AI ở bộ thử nhỏ; cả ba vẫn cần đo thêm khả năng từ chối bài ngoài kho. Hybrid đạt Recall@10 và nDCG@10 nhỉnh hơn nhánh cộng tác trong mẫu ListenBrainz, nhưng không thắng tất cả chỉ số. Kết quả cloud mới có ý nghĩa thăm dò: AudD còn các trường hợp cần đối chiếu danh tính, AcoustID chưa đánh giá hợp lệ do cấu hình khóa.
+Ưu tiên tiếp theo là mở rộng bộ nhận diện có nguồn rõ ràng, thêm truy vấn thu thực qua loa–micro, tách tập hiệu chỉnh và kiểm tra ổn định, đồng thời kiểm toán những kết quả có metadata khác nhau. Với gợi ý, cần đo thêm độ đa dạng và tính mới, cải thiện metadata tiếng Việt, đánh giá trên người dùng thật và so sánh thêm User-based CF hoặc ALS khi có dữ liệu phù hợp.
+Về vận hành, cần kiểm thử tải, rà soát quyền truy cập thực tế, xác nhận luồng OAuth và phục hồi khi dịch vụ ngoài lỗi. Khả năng nhận mọi bài như một dịch vụ thương mại phụ thuộc kho tham chiếu, điều kiện âm thanh và hạ tầng; không thể đạt bằng cách thay tên thuật toán hoặc tăng số bài hiển thị ở trang chủ. Phạm vi và bằng chứng thực nghiệm phải tiếp tục được cập nhật theo từng phiên bản.
+TÀI LIỆU THAM KHẢO
+[1] Avery Wang (2003). An Industrial Strength Audio Search Algorithm. ISMIR 2003. https://zenodo.org/records/1416340
+[2] Meinard Müller và cộng sự. Fundamentals of Music Processing, Dynamic Time Warping và Subsequence DTW. https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S2_SubsequenceDTW.html
+[3] AudD. Music Recognition API Documentation. https://docs.audd.io/
+[4] AcoustID. Chromaprint documentation. https://acoustid.org/chromaprint
+[5] AcoustID. Web Service documentation. https://acoustid.org/webservice
+[6] MetaBrainz Foundation. ListenBrainz data dumps. https://listenbrainz.org/data/
+[7] Spotify for Developers. Web API và Web Playback SDK. https://developer.spotify.com/documentation/web-api
+[8] Music Discovery Vietnam. Source frontend, backend và artifact thực nghiệm đối chiếu ngày 24/11/2026; xem Phụ lục A.
+[9] LAION. larger_clap_music model card, Apache-2.0. https://huggingface.co/laion/larger_clap_music
+PHỤ LỤC A  BẰNG CHỨNG VÀ TÁI LẬP
+A.1 Đối chiếu thuật toán với file nguồn
+Bảng A.1  Đối chiếu mã nguồn
+
+Các đường dẫn là đường dẫn tương đối trong repository, không phải bằng chứng mọi cấu hình trên máy triển khai đều đã được áp dụng. Khi đổi source hoặc dữ liệu, cần tạo artifact mới thay vì thay số liệu cũ trong báo cáo mà không chạy lại.
+A.2 Artifact dùng trong báo cáo
+Kết quả gợi ý: backend/artifacts/evaluation.json. Tệp ghi nguồn dump, SHA-256, mốc chia thời gian, tham số, validation và kết quả test. Báo cáo sử dụng khối evaluation của artifact này; khối baseline_on_same_test là cấu hình trước tinh chỉnh, không trộn số liệu giữa hai khối.
+Kết quả nhận diện nội bộ: backend/artifacts/benchmark_20261121/summary.json và results.json. Bundle tương ứng nằm trong cùng thư mục với tên local_recognition.npz. Manifest dữ liệu nằm tại backend/data/recognition/manifest.json. Các truy vấn biến đổi được sinh tự động theo script và không đại diện cho một thí nghiệm thu âm ngoài phòng.
+Kết quả Audio Embedding AI: backend/artifacts/audio_embedding_evaluation.json và audio_embedding_evaluation.csv. Kho vector nằm ở audio_embedding.npz; checkpoint có nguồn và revision trong backend/data/models/clap-music/provenance.json.
+Kết quả Audio Embedding AI: backend/artifacts/audio_embedding_evaluation.json và audio_embedding_evaluation.csv. Kho vector nằm ở audio_embedding.npz; checkpoint có nguồn và revision trong backend/data/models/clap-music/provenance.json.
+Kết quả cloud: backend/artifacts/cloud_evaluation_20261121/results.json, journal.jsonl và report.html. Chẩn đoán AcoustID nằm ở acoustid_diagnostic.json. Nhật ký là bằng chứng số lần gửi và trạng thái, không chứa khóa ứng dụng. Một yêu cầu chẩn đoán bổ sung không được tính vào 26 mẫu nhận diện đã lên kế hoạch.
+A.3 Các lệnh tái lập chính
+Cài dependencies AI theo backend/requirements-audio-ai.txt. Mô hình khoảng 776 MB cần tải một lần trước khi chạy.
+.\.venv\Scripts\python.exe -m tools.setup_audio_embedding --download
+.\.venv\Scripts\python.exe -m tools.evaluate_audio_embedding
+Cài dependencies AI theo backend/requirements-audio-ai.txt. Mô hình khoảng 776 MB cần tải một lần trước khi chạy.
+.\.venv\Scripts\python.exe -m tools.setup_audio_embedding --download
+.\.venv\Scripts\python.exe -m tools.evaluate_audio_embedding
+Thực hiện các lệnh sau trong thư mục backend, sử dụng virtual environment của dự án. Đường dẫn đầu ra mới giúp giữ nguyên các bằng chứng đã báo cáo. Cần có dependencies, công cụ âm thanh và dữ liệu theo manifest trước khi chạy.
+.\.venv\Scripts\python.exe -m tools.train_recommender --help
+Lệnh trợ giúp cung cấp tham số đầu vào dump và cấu hình huấn luyện. Để tái lập đúng số liệu, cần dùng cùng dump có hash ghi trong evaluation.json và cùng cách chọn mẫu, không chỉ dùng một bản dump bất kỳ cùng kích thước.
+.\.venv\Scripts\python.exe -m tools.evaluate_recognition --hard-calibration --manifest data/recognition/manifest.json --bundle artifacts/recheck/local_recognition.npz --output artifacts/recheck/results.json
+Lệnh này chuẩn bị và chạy phép đánh giá nội bộ với tập calibration riêng. Khi thay đổi dữ liệu hoặc ngưỡng, cần ghi rõ phiên bản mới và không ghi đè artifact đã dùng để báo cáo.
+.\.venv\Scripts\python.exe -m tools.evaluate_cloud_recognition --output artifacts/cloud_recheck
+Mặc định công cụ chuẩn bị clip và in kế hoạch, chưa gọi dịch vụ. Chỉ thêm --run khi muốn thực sự gửi truy vấn và sử dụng hạn mức. Khóa được đặt trong cấu hình cục bộ; không đưa vào đối số lệnh, ảnh chụp báo cáo hoặc nhật ký chia sẻ.
+.\.venv\Scripts\python.exe -m tools.evaluate_cloud_recognition --output artifacts/cloud_recheck --run
+Để mở rộng lên 500 bài, trước hết cần manifest có 500 danh tính bản ghi và tệp đầu vào được phép dùng. Chương trình có thể sinh đoạn cắt, chạy nhận diện và tổng hợp tự động; số bài, số đoạn mỗi bài, điều kiện nhiễu và số yêu cầu dịch vụ phải được chốt trước. Thử trên 500 đoạn của vài bài không được báo thành đánh giá 500 bài.
+A.4 Quy trình đối chiếu thủ công kết quả cloud
+Với mỗi lượt needs_review, lưu tên và nghệ sĩ kỳ vọng, metadata trả về, phiên bản bản ghi và mã định danh nếu có. Đối chiếu nguồn phát hành hoặc nghe kiểm tra mẫu được phép sử dụng; xác định cùng bản ghi, khác bản ghi hoặc chưa đủ bằng chứng. Giữ nguyên kết quả thô và bổ sung nhãn đã kiểm toán ở cột riêng, không sửa đầu ra dịch vụ để tạo ra một tỷ lệ đẹp hơn.
+Chỉ sau bước này mới tính tỷ lệ nhận diện bản ghi đúng đã xác minh. Mẫu không tìm thấy, lỗi dịch vụ và mẫu chưa phân xử cần được đếm riêng. Báo cáo cuối cùng phải có cả mẫu số, số lượt hoàn thành và giới hạn độ phủ; không cam kết nhận diện đúng 100% đối với mọi đoạn nhạc.
+[['Sinh viên thực hiện', ': Hoàng Văn Hoàng Đức'], ['Mã sinh viên', ': 2251220024'], ['Lớp', ': 22CT1'], ['Khóa học', ': DHCQ_K2022'], ['Giảng viên hướng dẫn', ': TS Nguyễn Năng Hùng Vân']]
+[['Vai trò', 'Số bản ghi', 'Công dụng'], ['Tham chiếu', '10', 'Lập chỉ mục và đối chiếu truy vấn có nhãn'], ['Ngoài kho hiệu chỉnh', '1', 'Chọn ngưỡng trước khi xem test'], ['Ngoài kho kiểm tra', '2', 'Đo tỷ lệ chấp nhận sai']]
+[['Phương pháp', 'Đúng trong kho', 'Nhận nhầm ngoài kho', 'Độ trễ p50 /\u200b p95'], ['Landmark', '136/\u200b144 (94,44%)', '10/\u200b32 (31,25%)', '88,60 /\u200b 204,57 ms'], ['MFCC–DTW', '76/\u200b144 (52,78%)', '10/\u200b32 (31,25%)', '68,54 /\u200b 105,50 ms'], ['Audio Embedding AI', '61/\u200b144 (42,36%)', '5/\u200b32 (15,63%)', '334,15 /\u200b 459,88 ms']]
+[['Cách xếp hạng', 'Precision@10', 'Recall@10', 'nDCG@10', 'Coverage'], ['Phổ biến', '0,011438', '0,016371', '0,019857', '0,0195'], ['Nội dung', '0,045407', '0,127437', '0,101629', '0,6755'], ['Cộng tác', '0,055546', '0,145172', '0,118809', '0,6890'], ['Hybrid', '0,054766', '0,147921', '0,119228', '0,7110']]
+[['Bảng hoặc nhóm dữ liệu', 'Khóa và trường chính', 'Quan hệ hoặc vai trò'], ['profiles', 'id', 'Liên kết auth.users'], ['playlists, playlist_\u200btracks, playlist_\u200bitems', 'user_\u200bid, playlist_\u200bid, track_\u200bid', 'Danh sách phát và bài trong danh sách'], ['favorites', 'user_\u200bid, track_\u200bid', 'Bài yêu thích của người dùng'], ['listening_\u200bhistory', 'user_\u200bid, track_\u200bid, thời gian', 'Lịch sử nghe trong ứng dụng'], ['user_\u200bmusic_\u200bpreferences', 'user_\u200bid, artists, genres, moods, languages', 'Một hồ sơ sở thích cho mỗi người'], ['user_\u200bmusic_\u200bfeedback', 'user_\u200bid, track_\u200bid, action', 'Tín hiệu thích, bỏ qua, lưu'], ['music_\u200bcatalog', 'id, title, artist, tags, source', 'Ứng viên gợi ý'], ['recognition_\u200bhistory', 'user_\u200bid, status, results', 'Lịch sử nhánh nhận diện dịch vụ'], ['music_\u200bfingerprint_\u200bpoints', 'track_\u200bid, hash, offset_\u200bms', 'Landmark qua RPC khi dùng nhánh này']]
+[['Endpoint', 'Đầu vào chính', 'Kết quả hoặc điều kiện'], ['GET/\u200bPUT /\u200bapi/\u200brecommendations/\u200bpreferences', 'Hồ sơ sở thích', 'Lưu và đọc theo user_\u200bid; kiểm tra kiểu'], ['GET /\u200bapi/\u200brecommendations', 'method, limit, ngữ cảnh', 'Bài xếp hạng và nhánh thực tế'], ['POST /\u200bapi/\u200brecommendations/\u200bfeedback', 'track_\u200bid, action', 'Cập nhật tín hiệu người nghe'], ['POST /\u200bapi/\u200bidentify', 'Âm thanh, Bearer token', 'Kết quả từ nguồn dịch vụ cấu hình'], ['POST /\u200bapi/\u200bidentify/\u200blocal?method=audio_\u200bembedding', 'WAV 5–15 giây', 'Kết quả AI hoặc không tìm thấy'], ['POST /\u200bapi/\u200bidentify/\u200blocal/\u200bcompare?include_\u200bembedding=true', 'Một WAV 5–15 giây', 'Ba kết quả và thời gian từng nhánh'], ['GET /\u200bapi/\u200bidentify/\u200blocal-catalog', 'method', 'Danh sách bài trong kho nội bộ'], ['GET /\u200bapi/\u200bidentify/\u200bstatus', 'Bearer token', 'Trạng thái sẵn sàng của từng nhánh']]
+[['Hạng mục', 'Bằng chứng trong source và artifact', 'Cần đo thêm'], ['Nhận diện nội bộ', 'Ba nhánh, cùng 176 truy vấn; test API thật cho CLAP', 'Kho lớn, thu qua loa–micro'], ['Dịch vụ bên ngoài', 'AudD có nhật ký 26 lượt; AcoustID có chẩn đoán', 'Đối chiếu 10 lượt metadata, sửa khóa'], ['Gợi ý', 'Nội dung, cộng tác, Hybrid cùng test theo thời gian', 'Phản hồi người dùng thật, tính mới'], ['Giao diện', 'Trang nhận diện, khám phá, phát nhạc, queue', 'Kiểm thử OAuth và thiết bị trình diễn']]
+[['Thành phần', 'File trong backend'], ['TF-IDF, cosine', 'app/\u200bservices/\u200bcontent_\u200brecommendation.py'], ['Hồ sơ và Hybrid', 'app/\u200bservices/\u200bcollaborative.py'], ['Quy tắc metadata', 'app/\u200bservices/\u200brecommendation.py'], ['API gợi ý', 'app/\u200brouters/\u200brecommendations.py'], ['Huấn luyện và đánh giá gợi ý', 'tools/\u200btrain_\u200brecommender.py'], ['Landmark', 'app/\u200bservices/\u200blandmark_\u200bfingerprint.py'], ['MFCC và subsequence DTW', 'app/\u200bservices/\u200bmfcc_\u200bdtw.py'], ['Audio Embedding AI', 'app/\u200bservices/\u200baudio_\u200bembedding.py'], ['Lập chỉ mục và đánh giá CLAP', 'tools/\u200bevaluate_\u200baudio_\u200bembedding.py'], ['Audio Embedding AI', 'app/\u200bservices/\u200baudio_\u200bembedding.py'], ['Lập chỉ mục và đánh giá CLAP', 'tools/\u200bevaluate_\u200baudio_\u200bembedding.py'], ['Nạp và so khớp bundle', 'app/\u200bservices/\u200blocal_\u200brecognition.py'], ['API nhận diện', 'app/\u200brouters/\u200bidentify.py'], ['Đánh giá nội bộ', 'tools/\u200bevaluate_\u200brecognition.py'], ['Đánh giá dịch vụ ngoài', 'tools/\u200bevaluate_\u200bcloud_\u200brecognition.py']]
