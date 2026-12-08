@@ -20,3 +20,17 @@ it("queries Spotify and removes liked, heard, unrelated and duplicate songs acro
   expect(matches.map(t => t.id)).toEqual(["a", "b"]);
   expect(searchSpotifyTracks).toHaveBeenCalledWith('artist:"SOOBIN"', undefined, 0);
 });
+
+it("ranks shared credits and album across pages before applying the suggestion limit", async () => {
+  const favorite = { ...seed, artist_name: "SOOBIN, Guest", album_name: "Seed Album" };
+  const page = { provider: "spotify" as const, query: "", market: "VN", limit: 10, offset: 0, total: null };
+  const earlierTracks = Array.from({ length: 10 }, (_, index) => track(`first-${index}`, `Song ${index}`));
+  vi.mocked(searchSpotifyTracks).mockResolvedValueOnce({ ...page, items: earlierTracks, next_offset: 10 })
+    .mockResolvedValueOnce({ ...page, offset: 10, items: [
+      { ...track("shared-album", "Song 0"), album_name: "Seed Album", artists: ["SOOBIN", "Guest"] },
+    ], next_offset: null });
+  const suggestions = await spotifySuggestions(favorite, new Set());
+  expect(suggestions).toHaveLength(10);
+  expect(suggestions[0]?.id).toBe("shared-album");
+  expect(suggestions.some(({ id }) => id === "first-0")).toBe(false);
+});
