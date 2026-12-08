@@ -1,11 +1,34 @@
+# Python
 .venv/
+venv/
 __pycache__/
+*.py[cod]
 .pytest_cache/
-.env
-*.log
+
+# Node / Next.js
 node_modules/
 .next/
 .next-production/
-.env.local
-.env*.local
+*.tsbuildinfo
+next-env.d.ts
+
+# Bí mật và cấu hình cục bộ (chỉ commit file .env.example)
+.env
+.env.*
+!.env.example
+
+# Log, file tạm của hệ điều hành và Office
+*.log
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
+
+# Dữ liệu và mô hình nặng (tạo lại bằng backend/tools)
 backend/data/
+
+# Sản phẩm đầu ra: chỉ giữ kết quả nhận diện và kho nhạc tổng hợp
+outputs/*
+!outputs/recognition-full-800/
+!outputs/kho-nhac-800-*/
+!outputs/kho-nhac-800-*/*.xlsx
