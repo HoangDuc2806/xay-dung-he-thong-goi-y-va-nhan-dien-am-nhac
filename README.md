@@ -30,7 +30,7 @@ Gợi ý từ đặc trưng âm thanh đạt Precision@10 = 33,32% (796 truy v�
 
 | Phần | Công nghệ |
 |---|---|
-| Backend | FastAPI, Python 3.12, NumPy, librosa |
+| Backend | FastAPI, Python 3.12, NumPy; PyTorch, Transformers và SciPy cho CLAP (tùy chọn) |
 | Frontend | Next.js 14 (App Router), React, TypeScript, Tailwind CSS |
 | Dữ liệu và đăng nhập | Supabase (PostgreSQL, Auth, RLS) |
 | Nhạc | Spotify Web API và Web Playback SDK |
