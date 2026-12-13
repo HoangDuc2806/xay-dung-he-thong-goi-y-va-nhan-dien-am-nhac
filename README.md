@@ -62,7 +62,7 @@ Yêu cầu: Python 3.12, Node.js 18 trở lên, một project Supabase và một
    python -m venv .venv
    .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
    pip install -r requirements.txt
-   copy .env.example .env            # macOS/Linux: cp .env.example .env, rồi điền giá trị
+   copy .env.example .env.local      # macOS/Linux: cp .env.example .env.local (backend đọc .env.local), rồi điền giá trị
    uvicorn app.main:app --reload --port 8000
    ```
    Tài liệu API: http://localhost:8000/docs. Muốn dùng CLAP, cài thêm `requirements-audio-ai.txt` và chạy `python -m tools.setup_audio_embedding --download`.
