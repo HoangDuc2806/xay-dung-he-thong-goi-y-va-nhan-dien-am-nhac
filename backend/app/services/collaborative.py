@@ -187,31 +187,10 @@ def score_method(model, profile, method, *, candidates=None, exclude_listener=No
     )
 
 
-def rank_collaborative(
-    catalog: list[dict],
-    preferences: dict,
-    feedback: list[dict],
-    model: dict | None,
-    limit=24,
-    history: dict[str, float] | None = None,
-    *,
-    method="item_knn",
-):
-    """Use learned co-listens when supported; retain explicit filters/exclusions."""
-    if not model:
-        return rank_recommendations(catalog, preferences, feedback, limit), "metadata", 0
-    by_id = {str(item["id"]): item for item in catalog}
-    # Collaborative counts cannot be invented for newly imported recordings.
-    # Their independent metadata can still support content/cold-start ranking.
-    if method in ("content_based", "hybrid") and any(
-        key not in model.get("content_neighbors", {}) for key in by_id
-    ):
-        model = {**model, "content_neighbors": catalog_content_graph(catalog)}
-    known = set(model["neighbors"]) | (
-        set(model.get("content_neighbors", {})) if method != "item_knn" else set()
-    )
-    if not known.intersection(by_id):
-        return rank_recommendations(catalog, preferences, feedback, limit), "metadata", 0
+def _listening_profile(
+    history: dict[str, float] | None, feedback: list[dict], known: set[str]
+) -> tuple[dict[str, float], set[str]]:
+    """Weight recent listens and positive feedback; drop disliked/skipped tracks."""
     profile = {
         key: min(5.0, math.log1p(count))
         for key, count in (history or {}).items()
@@ -225,82 +204,49 @@ def rank_collaborative(
             heard.add(key)
         elif row.get("action") in ("dislike", "skip"):
             profile.pop(key, None)
-    # An explicit artist choice is a cold-start seed, not an observed listen.
-    artists = {artist_key(name) for name in preferences.get("artists", [])}
-    hidden = {str(row["track_id"]) for row in feedback if row.get("action") in ("dislike", "skip")}
-    blocked = {artist_key(name) for name in preferences.get("blocked_artists", [])}
-    profile = {
-        key: weight
-        for key, weight in profile.items()
-        if key not in hidden and not track_artist_keys(by_id.get(key, {})) & blocked
-    }
-    if artists:
-        seed_count = Counter()
-        for key, row in sorted(
-            by_id.items(),
-            key=lambda value: (-model.get("popularity", {}).get(value[0], 0), value[0]),
-        ):
-            names = track_artist_keys(row)
-            matched = names & artists
-            if (
-                key in known
-                and key not in hidden
-                and not names & blocked
-                and matched
-                and min(seed_count[name] for name in matched) < 3
-            ):
-                profile[key] = profile.get(key, 0) + 0.5
-                seed_count.update(matched)
-    eligible = eligible_catalog(catalog, preferences, feedback)
-    heard_tracks = {track_key(by_id[key]) for key in heard if key in by_id}
-    candidate_ids = {str(row["id"]) for row in eligible if track_key(row) not in heard_tracks}
-    scores, used_method = score_method(model, profile, method, candidates=candidate_ids)
-    mode = used_method if scores else "popularity"
-    # Artist preferences express interest, not proof that every song by that
-    # artist has already been heard. Keep direct matches as valid candidates.
-    direct = {}
-    if artists and method not in ("user_knn", "ai_based"):
-        preferred = [row for row in eligible if track_artist_keys(row) & artists]
-        # Include positive feedback tracks so metadata affinity still uses the
-        # same profile when the liked track is from another artist.
-        seed_ids = {
-            str(row["track_id"]) for row in feedback if row.get("action") in ("like", "save")
-        }
-        preferred_ids = {str(row["id"]) for row in preferred}
-        direct_ids = preferred_ids & candidate_ids
-        pool = preferred + [by_id[key] for key in seed_ids - preferred_ids if key in by_id]
-        direct = {
-            str(row["id"]): row
-            for row in rank_recommendations(pool, preferences, feedback, len(pool), diversify=False)
-            if str(row["id"]) in direct_ids
-        }
-    if direct:
-        maximum = max(scores.values(), default=1) or 1
-        scores = {key: 0.45 * value / maximum for key, value in scores.items()}
-        for key, row in direct.items():
-            scores[key] = scores.get(key, 0) + 0.55 * max(0.1, row["score"])
-        if mode == "popularity":
-            mode = "metadata"
-    if not scores:
-        # Popularity is explicitly labelled, never presented as personalization.
+    return profile, heard
+
+
+def _add_artist_seeds(profile, by_id, model, known, artists, hidden, blocked) -> None:
+    """Add up to three popular tracks per favourite artist as cold-start seeds."""
+    seed_count = Counter()
+    for key, row in sorted(
+        by_id.items(),
+        key=lambda value: (-model.get("popularity", {}).get(value[0], 0), value[0]),
+    ):
+        names = track_artist_keys(row)
+        matched = names & artists
         if (
-            profile
-            or any(preferences.get(k) for k in ("artists", "genres", "moods", "languages"))
-            or history
+            key in known
+            and key not in hidden
+            and not names & blocked
+            and matched
+            and min(seed_count[name] for name in matched) < 3
         ):
-            fallback = rank_recommendations(catalog, preferences, feedback, len(eligible))
-            return (
-                [row for row in fallback if str(row["id"]) in candidate_ids][:limit],
-                "metadata",
-                len(profile),
-            )
-        scores = {key: value for key, value in model.get("popularity", {}).items() if key in by_id}
-        if not scores:
-            return (
-                rank_recommendations(catalog, preferences, feedback, limit),
-                "metadata",
-                len(profile),
-            )
+            profile[key] = profile.get(key, 0) + 0.5
+            seed_count.update(matched)
+
+
+def _direct_artist_matches(eligible, by_id, preferences, feedback, artists, candidate_ids):
+    """Candidates by a favourite artist, ranked by metadata affinity."""
+    preferred = [row for row in eligible if track_artist_keys(row) & artists]
+    # Include positive feedback tracks so metadata affinity still uses the
+    # same profile when the liked track is from another artist.
+    seed_ids = {str(row["track_id"]) for row in feedback if row.get("action") in ("like", "save")}
+    preferred_ids = {str(row["id"]) for row in preferred}
+    direct_ids = preferred_ids & candidate_ids
+    pool = preferred + [by_id[key] for key in seed_ids - preferred_ids if key in by_id]
+    return {
+        str(row["id"]): row
+        for row in rank_recommendations(pool, preferences, feedback, len(pool), diversify=False)
+        if str(row["id"]) in direct_ids
+    }
+
+
+def _diversified_ranking(
+    eligible, scores, heard, heard_tracks, preferences, feedback, artists, direct, mode, limit
+) -> list[dict]:
+    """Order by score while capping how many tracks one artist can take."""
     maximum = max(scores.values(), default=1) or 1
     ranked = []
     used = heard_tracks.copy()
@@ -342,4 +288,86 @@ def rank_collaborative(
         )
         if len(ranked) >= limit:
             break
+    return ranked
+
+
+def rank_collaborative(
+    catalog: list[dict],
+    preferences: dict,
+    feedback: list[dict],
+    model: dict | None,
+    limit=24,
+    history: dict[str, float] | None = None,
+    *,
+    method="item_knn",
+):
+    """Use learned co-listens when supported; retain explicit filters/exclusions."""
+    if not model:
+        return rank_recommendations(catalog, preferences, feedback, limit), "metadata", 0
+    by_id = {str(item["id"]): item for item in catalog}
+    # Collaborative counts cannot be invented for newly imported recordings.
+    # Their independent metadata can still support content/cold-start ranking.
+    if method in ("content_based", "hybrid") and any(
+        key not in model.get("content_neighbors", {}) for key in by_id
+    ):
+        model = {**model, "content_neighbors": catalog_content_graph(catalog)}
+    known = set(model["neighbors"]) | (
+        set(model.get("content_neighbors", {})) if method != "item_knn" else set()
+    )
+    if not known.intersection(by_id):
+        return rank_recommendations(catalog, preferences, feedback, limit), "metadata", 0
+    profile, heard = _listening_profile(history, feedback, known)
+    # An explicit artist choice is a cold-start seed, not an observed listen.
+    artists = {artist_key(name) for name in preferences.get("artists", [])}
+    hidden = {str(row["track_id"]) for row in feedback if row.get("action") in ("dislike", "skip")}
+    blocked = {artist_key(name) for name in preferences.get("blocked_artists", [])}
+    profile = {
+        key: weight
+        for key, weight in profile.items()
+        if key not in hidden and not track_artist_keys(by_id.get(key, {})) & blocked
+    }
+    if artists:
+        _add_artist_seeds(profile, by_id, model, known, artists, hidden, blocked)
+    eligible = eligible_catalog(catalog, preferences, feedback)
+    heard_tracks = {track_key(by_id[key]) for key in heard if key in by_id}
+    candidate_ids = {str(row["id"]) for row in eligible if track_key(row) not in heard_tracks}
+    scores, used_method = score_method(model, profile, method, candidates=candidate_ids)
+    mode = used_method if scores else "popularity"
+    # Artist preferences express interest, not proof that every song by that
+    # artist has already been heard. Keep direct matches as valid candidates.
+    direct = {}
+    if artists and method not in ("user_knn", "ai_based"):
+        direct = _direct_artist_matches(
+            eligible, by_id, preferences, feedback, artists, candidate_ids
+        )
+    if direct:
+        maximum = max(scores.values(), default=1) or 1
+        scores = {key: 0.45 * value / maximum for key, value in scores.items()}
+        for key, row in direct.items():
+            scores[key] = scores.get(key, 0) + 0.55 * max(0.1, row["score"])
+        if mode == "popularity":
+            mode = "metadata"
+    if not scores:
+        # Popularity is explicitly labelled, never presented as personalization.
+        if (
+            profile
+            or any(preferences.get(k) for k in ("artists", "genres", "moods", "languages"))
+            or history
+        ):
+            fallback = rank_recommendations(catalog, preferences, feedback, len(eligible))
+            return (
+                [row for row in fallback if str(row["id"]) in candidate_ids][:limit],
+                "metadata",
+                len(profile),
+            )
+        scores = {key: value for key, value in model.get("popularity", {}).items() if key in by_id}
+        if not scores:
+            return (
+                rank_recommendations(catalog, preferences, feedback, limit),
+                "metadata",
+                len(profile),
+            )
+    ranked = _diversified_ranking(
+        eligible, scores, heard, heard_tracks, preferences, feedback, artists, direct, mode, limit
+    )
     return ranked, mode, len(profile)

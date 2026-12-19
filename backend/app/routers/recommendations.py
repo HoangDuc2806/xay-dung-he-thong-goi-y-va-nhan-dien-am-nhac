@@ -178,6 +178,122 @@ async def save_preferences(
     return public_preferences(rows[0])
 
 
+def _liked_seed_names(merged, aliases, feedback, cached_feedback, liked_track_id, blocked):
+    """Artist names of the liked/saved track used as an extra metadata seed."""
+    if liked_track_id is None:
+        return ()
+    liked_id = aliases.get(str(liked_track_id), str(liked_track_id))
+    actions = merge_feedback(feedback, cached_feedback, aliases)
+    if not any(
+        row["track_id"] == liked_id and row["action"] in ("like", "save") for row in actions
+    ):
+        return ()
+    seed = next((row for row in merged if str(row["id"]) == liked_id), None)
+    if seed and not blocked & track_artist_keys(seed):
+        return artist_names(seed.get("artist") or "")
+    return ()
+
+
+async def _expand_catalog_metadata(
+    settings,
+    catalog,
+    cached_tracks,
+    merged,
+    aliases,
+    prefs,
+    feedback,
+    cached_feedback,
+    liked_track_id,
+):
+    """Look up missing artists on MusicBrainz and merge new tracks into the catalog."""
+    prior_keys = {track_key(row) for row in merged}
+    blocked = {artist_key(name) for name in prefs["blocked_artists"]}
+    missing = catalog_coverage(merged, prefs)["missing_artists"]
+    seed_names = _liked_seed_names(
+        merged, aliases, feedback, cached_feedback, liked_track_id, blocked
+    )
+    lookups = {}
+    for name in (*seed_names, *missing):
+        name_key = artist_key(name)
+        if name_key and name_key not in blocked:
+            lookups.setdefault(name_key, name)
+    metadata_lookup = []
+    # Bound how long a fresh recommendation request waits on external data.
+    for name in list(lookups.values())[:2]:
+        result = await lookup_metadata(settings, name)
+        metadata_lookup.append(
+            {"artist": name, "status": result.status, "count": len(result.items)}
+        )
+        cached_tracks.extend(result.items)
+    merged, aliases = discovery_cache.merge_catalog(catalog, cached_tracks)
+    new_candidates = {track_key(row) for row in merged} - prior_keys
+    return merged, aliases, metadata_lookup, new_candidates
+
+
+async def _rank_personalized(
+    catalog, ranking_prefs, ranking_feedback, model, limit, history, method, metadata_lookup
+):
+    items, algorithm, matched_seeds = await asyncio.to_thread(
+        rank_collaborative,
+        catalog,
+        ranking_prefs,
+        ranking_feedback,
+        model,
+        limit,
+        history=history,
+        method=method,
+    )
+    if (
+        not items
+        and ranking_prefs["artists"]
+        and any(row["status"] == "unavailable" for row in metadata_lookup)
+    ):
+        ranking_prefs["artists"] = []
+        items, algorithm, matched_seeds = await asyncio.to_thread(
+            rank_collaborative,
+            catalog,
+            ranking_prefs,
+            ranking_feedback,
+            model,
+            limit,
+            history=history,
+            method=method,
+        )
+    return items, algorithm, matched_seeds
+
+
+def _discovery_status(catalog, items, ranking_prefs, feedback, browse, algorithm) -> str:
+    status = (
+        "empty_catalog"
+        if not catalog
+        else "no_matches"
+        if not items
+        else "personalized"
+        if has_interests(ranking_prefs, feedback)
+        else "discovery"
+    )
+    if browse and items:
+        status = "discovery"
+    if algorithm == "popularity" and items:
+        status = "discovery"
+    if algorithm in (*PROJECT_METHODS, "item_knn") and items:
+        status = "personalized"
+    return status
+
+
+def _evaluation_summary(manifest: dict) -> dict | None:
+    results = manifest.get("evaluation", {})
+    if "evaluation_protocol" in manifest and all(
+        key in results for key in ("test_users", *PROJECT_METHODS)
+    ):
+        return {
+            "test_users": results["test_users"],
+            "tracks": manifest["items"],
+            "methods": {key: results[key] for key in PROJECT_METHODS},
+        }
+    return None
+
+
 @router.get("")
 async def recommendations(
     limit: int = Query(24, ge=1, le=48),
@@ -209,33 +325,17 @@ async def recommendations(
     metadata_lookup = []
     new_candidates = set()
     if expand_metadata and not browse:
-        prior_keys = {track_key(row) for row in merged}
-        blocked = {artist_key(name) for name in prefs["blocked_artists"]}
-        missing = catalog_coverage(merged, prefs)["missing_artists"]
-        seed_names = ()
-        if liked_track_id is not None:
-            liked_id = aliases.get(str(liked_track_id), str(liked_track_id))
-            actions = merge_feedback(feedback, cached_feedback, aliases)
-            if any(
-                row["track_id"] == liked_id and row["action"] in ("like", "save") for row in actions
-            ):
-                seed = next((row for row in merged if str(row["id"]) == liked_id), None)
-                if seed and not blocked & track_artist_keys(seed):
-                    seed_names = artist_names(seed.get("artist") or "")
-        lookups = {}
-        for name in (*seed_names, *missing):
-            name_key = artist_key(name)
-            if name_key and name_key not in blocked:
-                lookups.setdefault(name_key, name)
-        # Bound how long a fresh recommendation request waits on external data.
-        for name in list(lookups.values())[:2]:
-            result = await lookup_metadata(settings, name)
-            metadata_lookup.append(
-                {"artist": name, "status": result.status, "count": len(result.items)}
-            )
-            cached_tracks.extend(result.items)
-        merged, aliases = discovery_cache.merge_catalog(catalog, cached_tracks)
-        new_candidates = {track_key(row) for row in merged} - prior_keys
+        merged, aliases, metadata_lookup, new_candidates = await _expand_catalog_metadata(
+            settings,
+            catalog,
+            cached_tracks,
+            merged,
+            aliases,
+            prefs,
+            feedback,
+            cached_feedback,
+            liked_track_id,
+        )
     catalog = merged
     feedback = merge_feedback(feedback, cached_feedback, aliases)
     ranking_prefs = ranking_preferences(prefs)
@@ -262,63 +362,16 @@ async def recommendations(
             catalog, ranking_prefs, ranking_feedback, limit, diversify=False
         )
         algorithm, matched_seeds = "catalog", 0
-    else:
-        items, algorithm, matched_seeds = await asyncio.to_thread(
-            rank_collaborative,
-            catalog,
-            ranking_prefs,
-            ranking_feedback,
-            model,
-            limit,
-            history=history,
-            method=method,
-        )
-        if (
-            not items
-            and ranking_prefs["artists"]
-            and any(row["status"] == "unavailable" for row in metadata_lookup)
-        ):
-            ranking_prefs["artists"] = []
-            items, algorithm, matched_seeds = await asyncio.to_thread(
-                rank_collaborative,
-                catalog,
-                ranking_prefs,
-                ranking_feedback,
-                model,
-                limit,
-                history=history,
-                method=method,
-            )
-    if browse:
         actions = {str(row["track_id"]): row.get("action") for row in feedback}
         for item in items:
             item["feedback_action"] = actions.get(str(item["id"]))
-    status = (
-        "empty_catalog"
-        if not catalog
-        else "no_matches"
-        if not items
-        else "personalized"
-        if has_interests(ranking_prefs, feedback)
-        else "discovery"
-    )
-    if browse and items:
-        status = "discovery"
-    if algorithm == "popularity" and items:
-        status = "discovery"
-    if algorithm in (*PROJECT_METHODS, "item_knn") and items:
-        status = "personalized"
+    else:
+        items, algorithm, matched_seeds = await _rank_personalized(
+            catalog, ranking_prefs, ranking_feedback, model, limit, history, method, metadata_lookup
+        )
+    status = _discovery_status(catalog, items, ranking_prefs, feedback, browse, algorithm)
     manifest = model.get("manifest", {}) if model else {}
-    results = manifest.get("evaluation", {})
-    evaluation = None
-    if "evaluation_protocol" in manifest and all(
-        key in results for key in ("test_users", *PROJECT_METHODS)
-    ):
-        evaluation = {
-            "test_users": results["test_users"],
-            "tracks": manifest["items"],
-            "methods": {key: results[key] for key in PROJECT_METHODS},
-        }
+    evaluation = _evaluation_summary(manifest)
     return {
         "source": "independent_catalog",
         "preferences": prefs,

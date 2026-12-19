@@ -471,6 +471,158 @@ async def identification_detail(
     return history_row(rows[0])
 
 
+async def _write_upload(file: UploadFile, path: Path, max_bytes: int) -> None:
+    """Stream the upload to disk, enforcing the size limit and rejecting empty files."""
+    try:
+        with path.open("wb") as stream:
+            written = 0
+            while True:
+                chunk = await file.read(min(1024 * 1024, max_bytes - written + 1))
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(
+                        status_code=413, detail="Tệp âm thanh vượt giới hạn dung lượng."
+                    )
+                stream.write(chunk)
+        if written == 0:
+            raise HTTPException(status_code=422, detail="Tệp âm thanh đang trống.")
+    finally:
+        await file.close()
+
+
+async def _prepare_recognition_wav(
+    settings: Settings, suffix: str, input_path: Path, output_path: Path, temp: str
+) -> tuple[float, Path]:
+    """Decode the upload into the WAV the active recognition mode expects."""
+    try:
+        if settings.recognition_mode == "audd" and suffix in (".wav", ".wave"):
+            duration = await asyncio.to_thread(
+                prepare_cloud_wav,
+                input_path,
+                output_path,
+                max_duration=settings.recognition_max_duration_seconds,
+            )
+        else:
+            duration = await decode_audio_async(
+                input_path,
+                output_path,
+                ffmpeg=settings.recognition_ffmpeg_path,
+                ffprobe=settings.recognition_ffprobe_path,
+                max_duration=settings.recognition_max_duration_seconds,
+            )
+            if settings.recognition_mode == "audd":
+                cloud_path = Path(temp) / "cloud-clip.wav"
+                duration = await asyncio.to_thread(
+                    prepare_cloud_wav,
+                    output_path,
+                    cloud_path,
+                    max_duration=settings.recognition_max_duration_seconds,
+                )
+                output_path = cloud_path
+    except AudioDecoderUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AudioDurationExceeded as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except InvalidAudio as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{exc} Hãy kiểm tra codec âm thanh; không cần tự đổi sang MP3.",
+        ) from exc
+    if duration < settings.recognition_min_duration_seconds:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Đoạn âm thanh quá ngắn, cần ít nhất {settings.recognition_min_duration_seconds} giây.",
+        )
+    return duration, output_path
+
+
+async def _recognize_with_audd(
+    wav: Path, duration: float, settings: Settings
+) -> MusicRecognitionResponse:
+    results = [
+        RecognizedTrack.model_validate(row)
+        for row in await recognize_audd(wav, settings.audd_api_token)
+    ]
+    return MusicRecognitionResponse(
+        status="matched" if results else "not_found",
+        message="Nhận diện từ dịch vụ AudD."
+        if results
+        else "AudD chưa tìm thấy bài phù hợp. Hãy thu đoạn rõ có giọng hát hoặc giai điệu chính, đưa micro gần loa và thử lại.",
+        duration_seconds=duration,
+        results=results,
+    )
+
+
+async def _acoustid_matches(
+    wav: Path, duration: float, settings: Settings, warnings: list[str]
+) -> list[RecognizedTrack]:
+    try:
+        _, fp = await generate_fingerprint(
+            wav,
+            fpcalc_path=settings.chromaprint_fpcalc_path,
+            fingerprint_length_seconds=max(10, settings.recognition_fingerprint_length_seconds),
+        )
+        payload = await lookup_acoustid(settings.acoustid_client_key.strip(), fp, duration)
+        return [RecognizedTrack.model_validate(item) for item in parse_acoustid_matches(payload)]
+    except (
+        AcoustIDUnavailable,
+        FingerprintToolMissing,
+        FingerprintTimeout,
+        InvalidAudioFile,
+    ):
+        if settings.recognition_mode == "acoustid":
+            raise HTTPException(
+                status_code=503,
+                detail="AcoustID không khả dụng. Kiểm tra key, fpcalc và kết nối mạng.",
+            )
+        warnings.append("AcoustID không khả dụng; kết quả chỉ dựa trên kho fingerprint nội bộ.")
+        return []
+
+
+async def _recognize_with_catalog(
+    wav: Path, duration: float, db: SupabaseRestClient, settings: Settings
+) -> MusicRecognitionResponse:
+    matches = []
+    warnings = []
+    catalog_error = None
+    # Run the project's own algorithm first. AcoustID is an optional extension.
+    if settings.recognition_mode != "acoustid":
+        try:
+            matches = await _fallback_match(wav, db, settings)
+        except HTTPException as exc:
+            if settings.recognition_mode == "landmark":
+                raise
+            catalog_error = exc
+            warnings.append(str(exc.detail))
+    if settings.recognition_mode == "acoustid" and not settings.acoustid_client_key.strip():
+        raise HTTPException(
+            status_code=503, detail="Chế độ AcoustID chưa được cấu hình ACOUSTID_CLIENT_KEY."
+        )
+    if (
+        not matches
+        and settings.recognition_mode != "landmark"
+        and settings.acoustid_client_key.strip()
+    ):
+        matches = await _acoustid_matches(wav, duration, settings, warnings)
+    if not matches and catalog_error is not None:
+        raise catalog_error
+    return MusicRecognitionResponse(
+        status="matched" if matches else "not_found",
+        message=(
+            "Nhận diện từ AcoustID/MusicBrainz."
+            if matches and matches[0].recognition_method == "acoustid"
+            else "Tìm thấy bài hát trong kho fingerprint độc lập."
+            if matches
+            else "Không tìm thấy bản ghi phù hợp. Hãy thử đoạn rõ 10–15 giây; thuật toán nội bộ chỉ nhận diện audio đã được lập chỉ mục, không phải mọi bài trên Spotify."
+        ),
+        duration_seconds=duration,
+        results=matches,
+        warnings=warnings,
+    )
+
+
 @router.post("", response_model=MusicRecognitionResponse)
 async def identify_music(
     file: UploadFile = File(...),
@@ -487,140 +639,13 @@ async def identify_music(
     max_bytes = max(1, settings.recognition_max_upload_bytes)
     with tempfile.TemporaryDirectory(prefix="music-recognition-") as temp:
         input_path = Path(temp) / f"input{suffix}"
-        output_path = Path(temp) / "normalized.wav"
-        try:
-            with input_path.open("wb") as stream:
-                written = 0
-                while True:
-                    chunk = await file.read(min(1024 * 1024, max_bytes - written + 1))
-                    if not chunk:
-                        break
-                    written += len(chunk)
-                    if written > max_bytes:
-                        raise HTTPException(
-                            status_code=413, detail="Tệp âm thanh vượt giới hạn dung lượng."
-                        )
-                    stream.write(chunk)
-            if written == 0:
-                raise HTTPException(status_code=422, detail="Tệp âm thanh đang trống.")
-        finally:
-            await file.close()
-        try:
-            if settings.recognition_mode == "audd" and suffix in (".wav", ".wave"):
-                duration = await asyncio.to_thread(
-                    prepare_cloud_wav,
-                    input_path,
-                    output_path,
-                    max_duration=settings.recognition_max_duration_seconds,
-                )
-            else:
-                duration = await decode_audio_async(
-                    input_path,
-                    output_path,
-                    ffmpeg=settings.recognition_ffmpeg_path,
-                    ffprobe=settings.recognition_ffprobe_path,
-                    max_duration=settings.recognition_max_duration_seconds,
-                )
-                if settings.recognition_mode == "audd":
-                    cloud_path = Path(temp) / "cloud-clip.wav"
-                    duration = await asyncio.to_thread(
-                        prepare_cloud_wav,
-                        output_path,
-                        cloud_path,
-                        max_duration=settings.recognition_max_duration_seconds,
-                    )
-                    output_path = cloud_path
-        except AudioDecoderUnavailable as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
-        except AudioDurationExceeded as exc:
-            raise HTTPException(status_code=413, detail=str(exc)) from exc
-        except InvalidAudio as exc:
-            raise HTTPException(
-                status_code=422,
-                detail=f"{exc} Hãy kiểm tra codec âm thanh; không cần tự đổi sang MP3.",
-            ) from exc
-
-        if duration < settings.recognition_min_duration_seconds:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Đoạn âm thanh quá ngắn, cần ít nhất {settings.recognition_min_duration_seconds} giây.",
-            )
-        if settings.recognition_mode == "audd":
-            results = [
-                RecognizedTrack.model_validate(row)
-                for row in await recognize_audd(output_path, settings.audd_api_token)
-            ]
-            response = MusicRecognitionResponse(
-                status="matched" if results else "not_found",
-                message="Nhận diện từ dịch vụ AudD."
-                if results
-                else "AudD chưa tìm thấy bài phù hợp. Hãy thu đoạn rõ có giọng hát hoặc giai điệu chính, đưa micro gần loa và thử lại.",
-                duration_seconds=duration,
-                results=results,
-            )
-            response.history_saved = await _save_history(db, str(context.user.id), response)
-            return response
-        matches = []
-        warnings = []
-        catalog_error = None
-        # Run the project's own algorithm first. AcoustID is an optional extension.
-        if settings.recognition_mode != "acoustid":
-            try:
-                matches = await _fallback_match(output_path, db, settings)
-            except HTTPException as exc:
-                if settings.recognition_mode == "landmark":
-                    raise
-                catalog_error = exc
-                warnings.append(str(exc.detail))
-        if settings.recognition_mode == "acoustid" and not settings.acoustid_client_key.strip():
-            raise HTTPException(
-                status_code=503, detail="Chế độ AcoustID chưa được cấu hình ACOUSTID_CLIENT_KEY."
-            )
-        if (
-            not matches
-            and settings.recognition_mode != "landmark"
-            and settings.acoustid_client_key.strip()
-        ):
-            try:
-                _, fp = await generate_fingerprint(
-                    output_path,
-                    fpcalc_path=settings.chromaprint_fpcalc_path,
-                    fingerprint_length_seconds=max(
-                        10, settings.recognition_fingerprint_length_seconds
-                    ),
-                )
-                payload = await lookup_acoustid(settings.acoustid_client_key.strip(), fp, duration)
-                matches = [
-                    RecognizedTrack.model_validate(item) for item in parse_acoustid_matches(payload)
-                ]
-            except (
-                AcoustIDUnavailable,
-                FingerprintToolMissing,
-                FingerprintTimeout,
-                InvalidAudioFile,
-            ):
-                if settings.recognition_mode == "acoustid":
-                    raise HTTPException(
-                        status_code=503,
-                        detail="AcoustID không khả dụng. Kiểm tra key, fpcalc và kết nối mạng.",
-                    )
-                warnings.append(
-                    "AcoustID không khả dụng; kết quả chỉ dựa trên kho fingerprint nội bộ."
-                )
-        if not matches and catalog_error is not None:
-            raise catalog_error
-        response = MusicRecognitionResponse(
-            status="matched" if matches else "not_found",
-            message=(
-                "Nhận diện từ AcoustID/MusicBrainz."
-                if matches and matches[0].recognition_method == "acoustid"
-                else "Tìm thấy bài hát trong kho fingerprint độc lập."
-                if matches
-                else "Không tìm thấy bản ghi phù hợp. Hãy thử đoạn rõ 10–15 giây; thuật toán nội bộ chỉ nhận diện audio đã được lập chỉ mục, không phải mọi bài trên Spotify."
-            ),
-            duration_seconds=duration,
-            results=matches,
-            warnings=warnings,
+        await _write_upload(file, input_path, max_bytes)
+        duration, wav = await _prepare_recognition_wav(
+            settings, suffix, input_path, Path(temp) / "normalized.wav", temp
         )
+        if settings.recognition_mode == "audd":
+            response = await _recognize_with_audd(wav, duration, settings)
+        else:
+            response = await _recognize_with_catalog(wav, duration, db, settings)
         response.history_saved = await _save_history(db, str(context.user.id), response)
         return response

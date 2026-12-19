@@ -1,179 +1,45 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   AudioLines,
-  CheckCircle2,
-  ExternalLink,
   FileAudio,
   LoaderCircle,
   Mic,
-  RotateCcw,
   Search,
   Square,
-  Headphones,
 } from "lucide-react";
 import { AuthGate } from "@/components/auth-gate";
-import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { useAuth } from "@/components/providers";
 import {
   identifyAudio,
-  fetchSpotifyNowPlaying,
   listRecognitionHistory,
   getRecognitionStatus,
-  type RecognitionStatus,
-  type MusicRecognitionResponse,
-  type SpotifyNowPlayingResponse,
-} from "@/lib/api";
-import { getValidSpotifyAccessToken } from "@/lib/spotify-oauth";
-import { useSpotifyPlayer } from "@/components/spotify-player-provider";
-import { requireSupabase } from "@/lib/supabase";
-import { recordingToWav } from "@/lib/recording-wav";
-import { summarizeMicrophone, type MicrophoneTrial } from "@/lib/microphone-evaluation";
-import {
   compareLocalRecognition,
   listLocalRecognitionCatalog,
+  type RecognitionStatus,
+  type MusicRecognitionResponse,
   type LocalComparisonResponse,
   type LocalRecognitionTrack,
 } from "@/lib/api";
+import { requireSupabase } from "@/lib/supabase";
+import { recordingToWav } from "@/lib/recording-wav";
+import { summarizeMicrophone, type MicrophoneTrial } from "@/lib/microphone-evaluation";
+import { ComparisonResults } from "@/components/identify/comparison-results";
+import { MatchedResult } from "@/components/identify/matched-result";
+import { NowPlayingPanel } from "@/components/identify/now-playing-panel";
+import { RecognitionHistory } from "@/components/identify/recognition-history";
+import { ReferenceCatalog } from "@/components/identify/reference-catalog";
+import { TrialSummary } from "@/components/identify/trial-summary";
+import { formatBytes, formatDuration, panel } from "@/components/identify/shared";
 
-const panel = "rounded-2xl border border-ink-700 bg-ink-900 p-5 sm:p-6";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const RECORDING_LIMIT_SECONDS = 15;
-const REFERENCE_PAGE_SIZE = 12;
-const methodLabels = {
-  landmark: "Landmark",
-  mfcc_dtw: "MFCC + DTW",
-  audio_embedding: "Audio Embedding AI · CLAP",
-} as const;
-
-function formatBytes(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDuration(seconds: number) {
-  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-function normalizeReferenceQuery(value: string) {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/đ/g, "d")
-    .trim();
-}
-
-function referenceAudioLabel(track: LocalRecognitionTrack) {
-  if (track.reference_coverage === "full_recording") {
-    return `Cả bản thu · ${formatDuration(Math.floor(track.duration_seconds))}`;
-  }
-  const from = track.source_excerpt_start_seconds;
-  return typeof from === "number"
-    ? `${formatDuration(Math.floor(from))}–${formatDuration(Math.floor(from + track.duration_seconds))} trong bản nguồn`
-    : `Đoạn ${Math.floor(track.duration_seconds)} giây`;
-}
-
-function ReferenceCatalog({ tracks }: { tracks: LocalRecognitionTrack[] }) {
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const matching = useMemo(() => {
-    const query = normalizeReferenceQuery(search);
-    return query
-      ? tracks.filter((track) =>
-          normalizeReferenceQuery(`${track.title} ${track.artist ?? ""}`).includes(query),
-        )
-      : tracks;
-  }, [search, tracks]);
-  const pageCount = Math.ceil(matching.length / REFERENCE_PAGE_SIZE);
-  const currentPage = Math.min(page, Math.max(0, pageCount - 1));
-  const start = currentPage * REFERENCE_PAGE_SIZE;
-  const visible = matching.slice(start, start + REFERENCE_PAGE_SIZE);
-
-  if (!tracks.length) return null;
-
-  return (
-    <details className="mt-3 rounded-lg border border-ink-700 bg-ink-950/40">
-      <summary className="cursor-pointer px-3 py-2 font-medium text-lime-300">
-        Xem danh sách tham chiếu · {tracks.length} bản thu
-      </summary>
-      <div className="space-y-3 border-t border-ink-700 px-3 py-3">
-        <label className="block text-xs text-mist-300">
-          Tìm theo tên bài hoặc nghệ sĩ
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(0);
-            }}
-            className="mt-1 block w-full rounded-lg border border-ink-600 bg-ink-950 px-3 py-2 text-sm text-white sm:max-w-lg"
-          />
-        </label>
-        {visible.length ? (
-          <ul className="grid gap-x-5 sm:grid-cols-2">
-            {visible.map((track) => (
-              <li key={track.id} className="min-w-0 border-b border-ink-700/60 py-2">
-                <p className="break-words font-medium">{track.title}</p>
-                <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-mist-400">
-                  {track.artist && <span>{track.artist}</span>}
-                  <span>{referenceAudioLabel(track)}</span>
-                  {track.source_url && (
-                    <a
-                      href={track.source_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Trang nguồn của ${track.title}`}
-                      className="text-lime-300 underline"
-                    >
-                      Trang nguồn
-                    </a>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p role="status" className="text-mist-300">
-            Không thấy bản thu khớp với nội dung tìm.
-          </p>
-        )}
-        {pageCount > 1 && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="mr-auto text-mist-300">
-              {start + 1}–{start + visible.length} / {matching.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage === 0}
-              className="rounded-lg border border-ink-600 px-3 py-1.5 disabled:opacity-40"
-            >
-              Trước
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage >= pageCount - 1}
-              className="rounded-lg border border-ink-600 px-3 py-1.5 disabled:opacity-40"
-            >
-              Tiếp
-            </button>
-          </div>
-        )}
-      </div>
-    </details>
-  );
-}
 
 function IdentifyContent() {
   const { user } = useAuth();
-  const { authorized, connectSpotify } = useSpotifyPlayer();
-  const [nowPlaying, setNowPlaying] = useState<SpotifyNowPlayingResponse | null>(null);
-  const [nowPlayingBusy, setNowPlayingBusy] = useState(false);
-  const [nowPlayingError, setNowPlayingError] = useState("");
   const [history, setHistory] = useState<Awaited<ReturnType<typeof listRecognitionHistory>>>([]);
   const [historyNotice, setHistoryNotice] = useState("");
   const historyRequest = useRef(0);
@@ -457,23 +323,6 @@ function IdentifyContent() {
     }
   }
 
-  async function checkNowPlaying() {
-    setNowPlayingBusy(true);
-    setNowPlayingError("");
-    try {
-      const session = await requireSupabase().auth.getSession();
-      const userToken = session.data.session?.access_token;
-      const spotifyToken = await getValidSpotifyAccessToken();
-      if (!userToken) throw new Error("Hãy đăng nhập vào Music Discovery.");
-      if (!spotifyToken) throw new Error("Hãy kết nối lại tài khoản Spotify.");
-      setNowPlaying(await fetchSpotifyNowPlaying(userToken, spotifyToken));
-    } catch (e) {
-      setNowPlayingError(e instanceof Error ? e.message : "Không lấy được trạng thái Spotify.");
-    } finally {
-      setNowPlayingBusy(false);
-    }
-  }
-
   useEffect(() => {
     if (!user) return;
     let alive = true;
@@ -686,37 +535,7 @@ function IdentifyContent() {
               Chọn đáp án trước khi bấm nghe để tính một lượt đo qua micro cho các phương pháp đã
               chọn.
             </p>
-            {trials.length > 0 && (
-              <div className="space-y-2 rounded-xl border border-ink-700 p-3">
-                <p className="font-semibold">
-                  Kết quả phiên đo · {trials.length} đoạn micro đã có đáp án
-                </p>
-                {(["landmark", "mfcc_dtw", "audio_embedding"] as const).map((name) => {
-                  const s = summarizeMicrophone(trials, name);
-                  if (!s.total) return null;
-                  return (
-                    <p key={name}>
-                      <strong>{methodLabels[name]}</strong>
-                      {" · "}Đúng {s.correct}/{s.total} (
-                      {Math.round((1000 * s.correct) / s.total) / 10}%)
-                      {s.known > 0 && ` · Nhận đúng trong kho ${s.correctKnown}/${s.known}`}
-                      {s.unknown > 0 && ` · Nhận nhầm ngoài kho ${s.falseAccepts}/${s.unknown}`}
-                      {` · Xử lý trung bình ${s.meanProcessingMs} ms`}
-                    </p>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={downloadTrials}
-                  className="rounded-lg border border-ink-600 px-3 py-2"
-                >
-                  Tải kết quả phiên đo (.json)
-                </button>
-                <p className="text-xs text-mist-400">
-                  Tải kết quả trước khi rời trang để giữ số liệu của phiên này.
-                </p>
-              </div>
-            )}
+            {trials.length > 0 && <TrialSummary trials={trials} onDownload={downloadTrials} />}
           </div>
         )}
       </section>
@@ -888,69 +707,13 @@ function IdentifyContent() {
           )}
 
           {comparison && (
-            <div className="space-y-3">
-              <p className="text-sm text-mist-300">
-                Cùng bản ghi {comparison.duration_seconds} giây · hoàn tất sau {comparison.totalMs}{" "}
-                ms
-              </p>
-              {comparisonOnlyClap && (
-                <div className="rounded-xl border border-amber-700 bg-amber-400/5 p-3 text-sm text-amber-200">
-                  <p className="font-semibold">Chưa xác nhận được tên bài</p>
-                  <p className="mt-1">
-                    Landmark và MFCC + DTW đều chưa khớp. CLAP tìm được một bản có âm thanh tương
-                    tự.
-                  </p>
-                </div>
-              )}
-              <label className="block text-sm">
-                Bài đã phát để đối chiếu
-                <select
-                  disabled={comparison.scored}
-                  value={expectedTrack}
-                  onChange={(event) => setExpectedTrack(event.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-ink-600 bg-ink-950 p-3"
-                >
-                  <option value="">Chọn nhãn nếu muốn kiểm tra đúng sai</option>
-                  <option value="outside">Bài ngoài kho</option>
-                  {localCatalog.map((track) => (
-                    <option value={track.id} key={track.id}>
-                      {track.title} — {track.artist}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <ul className="space-y-2">
-                {comparison.results.map((row) => {
-                  const correct =
-                    row.track_id === (expectedTrack === "outside" ? null : expectedTrack);
-                  return (
-                    <li key={row.method} className="rounded-xl border border-ink-700 p-3">
-                      <p className="font-semibold">{methodLabels[row.method]}</p>
-                      {row.method === "audio_embedding" && row.track && (
-                        <p className="mt-1 text-xs text-amber-300">Ứng viên tương tự theo CLAP</p>
-                      )}
-                      <p className="mt-1 text-sm text-mist-300">
-                        {row.track
-                          ? `${row.track.title} — ${row.track.artists.join(", ")}`
-                          : "Chưa tìm thấy bài phù hợp"}
-                      </p>
-                      <p className="mt-1 text-xs text-mist-400">
-                        {row.elapsed_ms} ms xử lý
-                        {expectedTrack ? ` · ${correct ? "Đúng" : "Sai"}` : ""}
-                      </p>
-                      {row.track?.reference_track_id && (
-                        <Link
-                          href={`/search?q=${encodeURIComponent(row.track.title)}`}
-                          className="mt-2 inline-block text-sm text-lime-300 hover:underline"
-                        >
-                          Tìm bài này trên Spotify
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            <ComparisonResults
+              comparison={comparison}
+              onlyClap={Boolean(comparisonOnlyClap)}
+              expectedTrack={expectedTrack}
+              onExpectedTrackChange={setExpectedTrack}
+              localCatalog={localCatalog}
+            />
           )}
 
           {result?.history_saved && (
@@ -981,250 +744,21 @@ function IdentifyContent() {
           ))}
 
           {result && result.status === "matched" && (
-            <div className="space-y-4">
-              {isClapSuggestion ? (
-                <div className="flex items-start gap-3 rounded-xl border border-amber-700 bg-amber-400/5 p-4">
-                  <AlertCircle size={21} className="mt-0.5 shrink-0 text-amber-400" />
-                  <div>
-                    <p className="font-semibold text-amber-300">
-                      CLAP gợi ý bài có âm thanh tương tự
-                    </p>
-                    <p className="mt-1 text-sm text-mist-300">
-                      Điểm chỉ đo độ giống âm thanh. Dùng Landmark để kiểm tra lại đoạn thu này.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={!file || busy || recording}
-                      onClick={() => {
-                        setMethod("landmark");
-                        void runIdentification(file, "", "landmark");
-                      }}
-                      className="mt-3 rounded-lg border border-amber-600 px-3 py-2 text-sm text-amber-200 hover:bg-amber-400/10 disabled:opacity-50"
-                    >
-                      Kiểm tra lại bằng Landmark
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-start gap-3 rounded-xl border border-lime-600/30 bg-lime-400/5 p-4">
-                  <CheckCircle2 size={21} className="mt-0.5 shrink-0 text-lime-400" />
-                  <div>
-                    <p className="font-semibold text-lime-300">Đã tìm thấy kết quả phù hợp</p>
-                    <p className="mt-1 text-sm text-mist-300">{result.message}</p>
-                  </div>
-                </div>
-              )}
-              {result.results.map((track, index) => (
-                <article
-                  key={
-                    track.musicbrainz_recording_id ?? track.acoustid_id ?? `${track.title}-${index}`
-                  }
-                  className="rounded-xl border border-ink-700 bg-ink-950 p-4"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ink-800 text-lime-400">
-                      <AudioLines size={23} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold leading-snug">{track.title}</h3>
-                      <p className="mt-1 text-sm text-mist-300">
-                        {track.artists.length
-                          ? track.artists.join(", ")
-                          : "Chưa có thông tin nghệ sĩ"}
-                      </p>
-                      <p className="mt-1 text-xs text-mist-400">
-                        Nguồn:{" "}
-                        {track.recognition_method === "audd"
-                          ? "AudD (dịch vụ nhận diện)"
-                          : track.recognition_method === "audio_embedding"
-                            ? "Audio Embedding AI · CLAP (mô hình nội bộ)"
-                            : track.recognition_method === "mfcc_dtw"
-                              ? "MFCC + DTW (thuật toán nội bộ)"
-                              : track.recognition_method === "mdvn_landmark"
-                                ? "MDVN Landmark (thuật toán nội bộ)"
-                                : "Chromaprint + AcoustID"}
-                      </p>
-                      {(track.album || track.year) && (
-                        <p className="mt-1 text-xs text-mist-400">
-                          {[track.album, track.year].filter(Boolean).join(" · ")}
-                        </p>
-                      )}
-                    </div>
-                    {track.score !== null && (
-                      <span className="shrink-0 rounded-full bg-ink-800 px-2.5 py-1 text-xs tabular-nums text-lime-300">
-                        {track.recognition_method === "audio_embedding" ? "Tương đồng" : "Điểm"}{" "}
-                        {track.score.toFixed(4)}
-                      </span>
-                    )}
-                  </div>
-                  {track.score !== null && track.recognition_method !== "audio_embedding" && (
-                    <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-ink-800">
-                      <div
-                        className="h-full rounded-full bg-lime-400"
-                        style={{ width: `${Math.round(track.score * 100)}%` }}
-                      />
-                    </div>
-                  )}
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                    {track.spotify_url && (
-                      <a
-                        href={track.spotify_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-lime-500 px-3 py-2 text-lime-300"
-                      >
-                        Mở đúng bài trên Spotify <ExternalLink size={12} />
-                      </a>
-                    )}
-                    <Link
-                      href={`/search?q=${encodeURIComponent(`${track.title} ${track.artists.join(" ")}`)}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-lime-400 px-3 py-2 font-semibold text-ink-950 hover:bg-lime-300"
-                    >
-                      Tìm bài này trên Spotify <ExternalLink size={12} />
-                    </Link>
-                    {track.musicbrainz_url && (
-                      <a
-                        href={track.musicbrainz_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-ink-700 px-3 py-2 text-lime-300 hover:underline"
-                      >
-                        MusicBrainz <ExternalLink size={12} />
-                      </a>
-                    )}
-                    {track.acoustid_url && (
-                      <a
-                        href={track.acoustid_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-ink-700 px-3 py-2 text-mist-300 hover:text-lime-300 hover:underline"
-                      >
-                        AcoustID <ExternalLink size={12} />
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
-              {result.results.some(
-                (track) =>
-                  track.recognition_method === "mdvn_landmark" ||
-                  track.recognition_method === "mfcc_dtw" ||
-                  track.recognition_method === "audio_embedding",
-              ) && (
-                <p className="text-xs leading-relaxed text-mist-400">
-                  Điểm số không phải xác suất. Các phương pháp nội bộ mới được đánh giá trên tập
-                  nhạc mở nhỏ với nhiễu tạo bằng máy tính.
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex items-center gap-2 rounded-xl border border-ink-700 px-4 py-2 text-sm hover:border-lime-500"
-              >
-                <RotateCcw size={15} /> Nhận diện đoạn khác
-              </button>
-            </div>
+            <MatchedResult
+              result={result}
+              isClapSuggestion={isClapSuggestion}
+              canRecheck={Boolean(file) && !busy && !recording}
+              onRecheck={() => {
+                setMethod("landmark");
+                void runIdentification(file, "", "landmark");
+              }}
+              onReset={reset}
+            />
           )}
         </section>
       </div>
-      <section className={panel}>
-        <h2 className="flex items-center gap-2 text-xl font-bold">
-          <Headphones size={20} className="text-lime-400" />
-          Spotify Now Playing
-        </h2>
-        <p className="mt-2 text-sm text-mist-300">
-          Đọc metadata bài đang phát từ Spotify API, không phải nhận diện dựa trên âm thanh. Cần tài
-          khoản Spotify đã cấp quyền.
-        </p>
-        <button
-          type="button"
-          disabled={nowPlayingBusy}
-          onClick={() => (authorized ? void checkNowPlaying() : connectSpotify("/identify"))}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-lime-500 px-4 py-2 text-sm text-lime-300 disabled:opacity-50"
-        >
-          {nowPlayingBusy ? (
-            <LoaderCircle className="animate-spin" size={16} />
-          ) : (
-            <Headphones size={16} />
-          )}
-          {authorized ? "Kiểm tra bài đang phát" : "Kết nối Spotify"}
-        </button>
-        {nowPlayingError && (
-          <p role="alert" className="mt-2 text-sm text-red-300">
-            {nowPlayingError}
-          </p>
-        )}
-        {nowPlaying?.status === "not_playing" && (
-          <p className="mt-3 text-sm text-mist-300">Spotify không báo có bài hát đang phát.</p>
-        )}
-        {nowPlaying?.track && (
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-ink-700 p-3">
-            {nowPlaying.track.image_url && (
-              <img
-                src={nowPlaying.track.image_url}
-                alt=""
-                className="size-14 rounded-lg object-cover"
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{nowPlaying.track.name}</p>
-              <p className="truncate text-sm text-mist-300">
-                {nowPlaying.track.artists.join(", ")}
-              </p>
-            </div>
-            {nowPlaying.track.spotify_url && (
-              <a
-                href={nowPlaying.track.spotify_url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm text-lime-400"
-              >
-                Spotify
-              </a>
-            )}
-          </div>
-        )}
-      </section>
-      <section className={panel}>
-        <h2 id="lich-su-nhan-dien" className="scroll-mt-24 text-xl font-bold">
-          Lịch sử nhận diện
-        </h2>
-        {historyNotice && (
-          <p role="status" className="mt-2 text-sm text-mist-300">
-            {historyNotice}
-          </p>
-        )}
-        <p className="mt-2 text-xs text-mist-300">
-          Chỉ lưu metadata kết quả nhận diện; không lưu lại file âm thanh.
-        </p>
-        {history.length === 0 ? (
-          <p className="mt-3 text-sm text-mist-300">Chưa có lịch sử.</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {history.slice(0, 15).map((row) => (
-              <li key={row.id} className="rounded-lg border border-ink-700 p-3 text-sm">
-                <span className="font-medium">
-                  {row.results[0]?.title ?? "Chưa nhận diện được"}
-                </span>
-                <span className="ml-2 text-xs text-mist-400">
-                  {new Date(row.created_at).toLocaleString("vi-VN")}
-                </span>
-                {row.methods?.map((item) => (
-                  <div key={item.method} className="mt-1 text-xs text-mist-300">
-                    {methodLabels[item.method]} ·{" "}
-                    {item.track &&
-                    item.method === "audio_embedding" &&
-                    (row.methods?.length ?? 0) > 1
-                      ? "Ứng viên tương tự: "
-                      : ""}
-                    {item.track?.title ?? "Chưa tìm thấy bài phù hợp"}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <NowPlayingPanel />
+      <RecognitionHistory history={history} notice={historyNotice} />
     </div>
   );
 }

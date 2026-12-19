@@ -247,9 +247,7 @@ export async function fetchSpotifyNowPlaying(
   }
   return response.json() as Promise<SpotifyNowPlayingResponse>;
 }
-export async function listRecognitionHistory(
-  token: string,
-): Promise<
+export async function listRecognitionHistory(token: string): Promise<
   Array<{
     id: string;
     status: string;

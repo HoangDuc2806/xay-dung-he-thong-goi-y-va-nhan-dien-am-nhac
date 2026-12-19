@@ -137,14 +137,12 @@ export async function recordLicensedPlayback(
 ): Promise<void> {
   if (!Number.isSafeInteger(listenedSeconds) || listenedSeconds < 0)
     throw new Error("Thời lượng không hợp lệ.");
-  const { error } = await requireSupabase()
-    .from("listening_history")
-    .insert({
-      user_id: userId,
-      provider: "licensed",
-      track_id: trackId,
-      listened_seconds: listenedSeconds,
-    });
+  const { error } = await requireSupabase().from("listening_history").insert({
+    user_id: userId,
+    provider: "licensed",
+    track_id: trackId,
+    listened_seconds: listenedSeconds,
+  });
   ensureSuccess(error);
 }
 export async function addPlaylistItem(
