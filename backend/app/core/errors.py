@@ -18,7 +18,9 @@ def error_body(code: str, message: str, details=None) -> dict:
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_exc(_: Request, exc: StarletteHTTPException):
-        return JSONResponse(error_body(f"http_{exc.status_code}", str(exc.detail)), status_code=exc.status_code)
+        # Giữ lại header của lỗi (ví dụ Retry-After khi bị giới hạn tốc độ, WWW-Authenticate khi 401).
+        return JSONResponse(error_body(f"http_{exc.status_code}", str(exc.detail)), status_code=exc.status_code,
+                            headers=getattr(exc, "headers", None))
 
     @app.exception_handler(RequestValidationError)
     async def validation_exc(_: Request, exc: RequestValidationError):
