@@ -1,18 +1,36 @@
 # Music Discovery Vietnam
 
-Ứng dụng web **nghe nhạc thông minh** kết hợp **nhận diện bài hát từ âm thanh** và **gợi ý nhạc dựa trên nội dung** (đồ án tốt nghiệp: *Xây dựng hệ thống nghe nhạc thông minh tích hợp nhận diện âm thanh và gợi ý nhạc*).
+> **Đồ án tốt nghiệp:** Xây dựng hệ thống nghe nhạc thông minh tích hợp nhận diện âm thanh và gợi ý nhạc
+>
+> | | |
+> |---|---|
+> | Sinh viên | Hoàng Văn Hoàng Đức (MSSV 2251220024) |
+> | Giảng viên hướng dẫn | _(điền tên giảng viên)_ |
+> | Trường / Khoa | _(điền trường, khoa)_ |
+> | Năm | 2026 |
+
+Ứng dụng web **nghe nhạc thông minh** kết hợp **nhận diện bài hát từ âm thanh** và **gợi ý nhạc dựa trên nội dung** (content-based).
+
+![CI](https://github.com/HoangDuc2806/xay-dung-he-thong-goi-y-va-nhan-dien-am-nhac/actions/workflows/ci.yml/badge.svg)
+
+## Ảnh chụp giao diện
+
+<!-- Chép ảnh vào docs/images/ rồi bỏ dấu chú thích ở các dòng dưới. -->
+<!-- ![Trang Nhận diện](docs/images/nhan-dien.png) -->
+<!-- ![Trang Khám phá](docs/images/kham-pha.png) -->
 
 ## Chức năng
 
 - **Tài khoản và thư viện cá nhân:** đăng ký, đăng nhập (Supabase Auth); playlist, yêu thích và lịch sử nghe, được bảo vệ bằng Row Level Security.
 - **Tìm kiếm và phát nhạc:** tìm bài qua Spotify Web API, phát bằng Spotify Web Playback SDK (cần tài khoản Spotify Premium).
 - **Nhận diện bài hát:** ghi âm hoặc tải tệp lên, chọn một trong ba phương pháp tự cài đặt hoặc so sánh cả ba trên cùng đoạn âm thanh:
-  - **Landmark fingerprint** (kiểu Shazam), nhanh và bền với nhiễu.
-  - **MFCC + subsequence DTW**, chính xác nhưng chậm hơn.
-  - **CLAP embedding**, độ chính xác thấp, dùng để so sánh.
+  - **Landmark fingerprint** (kiểu Shazam): nhanh, bền với nhiễu.
+  - **MFCC + subsequence DTW:** chính xác nhưng chậm hơn.
+  - **CLAP embedding:** độ chính xác thấp, dùng để so sánh.
   - Có thể gắn thêm dịch vụ ngoài AudD hoặc AcoustID qua biến môi trường (tùy chọn).
 - **Gợi ý nhạc content-based (trang Khám phá):** lấy bài Spotify yêu thích gần nhất làm hạt giống, tìm bài tương tự trong danh mục gợi ý bằng **TF-IDF + cosine** trên nghệ sĩ, album, thể loại, mood, thẻ nhạc và ngôn ngữ, rồi tìm từng bài trên Spotify để phát. Mỗi bài có dòng lý do. Nếu bài hạt giống chưa có trong danh mục, hệ thống xếp theo nghệ sĩ, cộng tác viên và album.
 - **Gợi ý từ âm thanh (thực nghiệm):** gắn nhãn thể loại, mood và âm sắc bằng CLAP rồi so cosine (`backend/tools/build_audio_content_tags.py`).
+- **Chống lạm dụng:** tìm kiếm Spotify công khai có giới hạn tốc độ theo IP và cache kết quả 5 phút.
 
 ## Kết quả thực nghiệm
 
@@ -34,11 +52,13 @@ Gợi ý từ đặc trưng âm thanh đạt Precision@10 = 33,32% (796 truy v�
 | Frontend | Next.js 14 (App Router), React, TypeScript, Tailwind CSS |
 | Dữ liệu và đăng nhập | Supabase (PostgreSQL, Auth, RLS) |
 | Nhạc | Spotify Web API và Web Playback SDK |
+| CI | GitHub Actions (pytest, typecheck, vitest, next build) |
 
 ## Cấu trúc thư mục
 
 ```
 backend/
+  app/core/         cấu hình, xác thực, xử lý lỗi, giới hạn tốc độ và cache
   app/routers/      API: identify, recommendations, spotify, favorites, playlists, history...
   app/services/     landmark_fingerprint, mfcc_dtw, audio_embedding, local_recognition,
                     content_recommendation (TF-IDF), audio_content_recommendation
@@ -49,6 +69,7 @@ frontend/src/       app (trang), components, lib (API client, gợi ý Spotify)
 supabase/           migrations (schema, RLS) và seeds
 docs/               tài liệu lịch sử các giai đoạn đầu
 outputs/            kết quả nhận diện 800 bài và kho nhạc tổng hợp
+.github/workflows/  CI
 ```
 
 ## Cài đặt và chạy
@@ -77,6 +98,13 @@ Yêu cầu: Python 3.12, Node.js 18 trở lên, một project Supabase và một
 
 Không commit `.env`, `.env.local`, khóa `service_role` hay `SPOTIFY_CLIENT_SECRET`. Chỉ commit các tệp `.env.example`.
 
+### Biến môi trường tùy chọn của backend
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `SPOTIFY_SEARCH_RATE_LIMIT_PER_MINUTE` | `120` | Số yêu cầu tìm kiếm Spotify mỗi phút cho mỗi IP (`0` là tắt) |
+| `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | Đặt `true` chỉ khi backend chạy sau reverse proxy đáng tin cậy |
+
 ## Kiểm thử
 
 ```bash
@@ -84,7 +112,7 @@ cd backend && pytest
 cd frontend && npm run typecheck && npm test
 ```
 
-Lần kiểm thử ngày 05/12/2026 ghi nhận 170 ca pytest đạt (9 bỏ qua), 36/36 ca Vitest đạt và `next build` hoàn tất.
+GitHub Actions chạy các bước trên (kèm `next build`) cho mỗi lần push lên `main`, `dev` và mỗi pull request.
 
 ## Dữ liệu không nằm trong repo
 
@@ -96,3 +124,8 @@ Lần kiểm thử ngày 05/12/2026 ghi nhận 170 ca pytest đạt (9 bỏ qua)
 - Danh mục gợi ý có 2.000 bài, phần lớn là nhạc quốc tế; nhiều bài Việt phải dùng cách xếp hạng dự phòng theo nghệ sĩ.
 - Chưa có khảo sát người nghe; đánh giá gợi ý mới dựa trên tiêu chí cùng thể loại.
 - AcoustID chưa có kết quả hợp lệ trong phép thử dịch vụ.
+- Spotify ở chế độ phát triển chỉ cho một số ít người dùng đã được thêm tên, và phát nhạc cần tài khoản Premium.
+
+## Tài liệu
+
+Các hướng dẫn cấu hình theo từng giai đoạn đầu của dự án: [docs/HUONG_DAN_CHI_TIET.md](docs/HUONG_DAN_CHI_TIET.md) (tài liệu lịch sử).
