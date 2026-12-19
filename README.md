@@ -5,8 +5,8 @@
 > | | |
 > |---|---|
 > | Sinh viên | Hoàng Văn Hoàng Đức (MSSV 2251220024) |
-> | Giảng viên hướng dẫn | _(điền tên giảng viên)_ |
-> | Trường / Khoa | _(điền trường, khoa)_ |
+> | Giảng viên hướng dẫn | Nguyễn Năng Hùng Vân |
+> | Trường / Khoa | Trường đại học Kiến Trúc Đà Nẵng, khoa CNTT |
 > | Năm | 2026 |
 
 Ứng dụng web **nghe nhạc thông minh** kết hợp **nhận diện bài hát từ âm thanh** và **gợi ý nhạc dựa trên nội dung** (content-based).
