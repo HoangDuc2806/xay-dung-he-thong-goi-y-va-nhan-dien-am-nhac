@@ -15,15 +15,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi">
       <body>
         <Providers>
-        <div className="flex min-h-screen">
-          <Sidebar />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <TopBar />
-            <main id="main-content" className="app-main flex-1">{children}</main>
+          <div className="flex min-h-screen">
+            <Sidebar />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <TopBar />
+              <main id="main-content" className="app-main flex-1">
+                {children}
+              </main>
+            </div>
           </div>
-        </div>
-        <BottomNav />
-        <PlayerBar />
+          <BottomNav />
+          <PlayerBar />
         </Providers>
       </body>
     </html>

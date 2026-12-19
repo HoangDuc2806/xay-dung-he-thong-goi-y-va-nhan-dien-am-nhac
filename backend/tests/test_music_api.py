@@ -68,14 +68,19 @@ def test_music_endpoints_require_auth():
 
 def test_profile_get_is_scoped_to_current_user():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("select", "profiles"): [{
-            "id": str(USER_ID),
-            "display_name": "duc",
-            "created_at": NOW.isoformat(),
-            "updated_at": NOW.isoformat(),
-        }]
-    })
+    fake = FakeSupabase(
+        calls,
+        {
+            ("select", "profiles"): [
+                {
+                    "id": str(USER_ID),
+                    "display_name": "duc",
+                    "created_at": NOW.isoformat(),
+                    "updated_at": NOW.isoformat(),
+                }
+            ]
+        },
+    )
     client = TestClient(make_app(fake))
     response = client.get("/api/profile")
     assert response.status_code == 200
@@ -96,20 +101,28 @@ def test_profile_update_rejects_user_id_from_client():
 
 def test_favorite_create_uses_authenticated_user_id():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("insert", "favorites"): [{
-            "id": str(ROW_ID),
-            "user_id": str(USER_ID),
+    fake = FakeSupabase(
+        calls,
+        {
+            ("insert", "favorites"): [
+                {
+                    "id": str(ROW_ID),
+                    "user_id": str(USER_ID),
+                    "provider": "licensed",
+                    "track_id": "track-1",
+                    "created_at": NOW.isoformat(),
+                }
+            ]
+        },
+    )
+    client = TestClient(make_app(fake))
+    response = client.post(
+        "/api/favorites",
+        json={
             "provider": "licensed",
             "track_id": "track-1",
-            "created_at": NOW.isoformat(),
-        }]
-    })
-    client = TestClient(make_app(fake))
-    response = client.post("/api/favorites", json={
-        "provider": "licensed",
-        "track_id": "track-1",
-    })
+        },
+    )
     assert response.status_code == 201
     assert response.json()["user_id"] == str(USER_ID)
     insert = calls[0]
@@ -128,12 +141,17 @@ def test_duplicate_favorite_returns_existing_row_without_update_policy():
         "track_id": "track-duplicate",
         "created_at": NOW.isoformat(),
     }
-    fake = FakeSupabase(calls, {
-        ("insert", "favorites"): [],
-        ("select", "favorites"): [existing],
-    })
+    fake = FakeSupabase(
+        calls,
+        {
+            ("insert", "favorites"): [],
+            ("select", "favorites"): [existing],
+        },
+    )
     client = TestClient(make_app(fake))
-    response = client.post("/api/favorites", json={"provider": "spotify", "track_id": "track-duplicate"})
+    response = client.post(
+        "/api/favorites", json={"provider": "spotify", "track_id": "track-duplicate"}
+    )
     assert response.status_code == 201
     assert response.json()["id"] == str(ROW_ID)
     assert [call[0] for call in calls] == ["insert", "select"]
@@ -146,38 +164,51 @@ def test_duplicate_favorite_returns_existing_row_without_update_policy():
 
 def test_playlist_create_never_accepts_client_user_id():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("insert", "playlists"): [{
-            "id": str(PLAYLIST_ID),
-            "user_id": str(USER_ID),
+    fake = FakeSupabase(
+        calls,
+        {
+            ("insert", "playlists"): [
+                {
+                    "id": str(PLAYLIST_ID),
+                    "user_id": str(USER_ID),
+                    "name": "Học bài",
+                    "description": "",
+                    "created_at": NOW.isoformat(),
+                    "updated_at": NOW.isoformat(),
+                }
+            ]
+        },
+    )
+    client = TestClient(make_app(fake))
+    response = client.post(
+        "/api/playlists",
+        json={
             "name": "Học bài",
             "description": "",
-            "created_at": NOW.isoformat(),
-            "updated_at": NOW.isoformat(),
-        }]
-    })
-    client = TestClient(make_app(fake))
-    response = client.post("/api/playlists", json={
-        "name": "Học bài",
-        "description": "",
-        "user_id": str(OTHER_ID),
-    })
+            "user_id": str(OTHER_ID),
+        },
+    )
     assert response.status_code == 422
     assert calls == []
 
 
 def test_playlist_create_injects_current_user_id():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("insert", "playlists"): [{
-            "id": str(PLAYLIST_ID),
-            "user_id": str(USER_ID),
-            "name": "Học bài",
-            "description": "",
-            "created_at": NOW.isoformat(),
-            "updated_at": NOW.isoformat(),
-        }]
-    })
+    fake = FakeSupabase(
+        calls,
+        {
+            ("insert", "playlists"): [
+                {
+                    "id": str(PLAYLIST_ID),
+                    "user_id": str(USER_ID),
+                    "name": "Học bài",
+                    "description": "",
+                    "created_at": NOW.isoformat(),
+                    "updated_at": NOW.isoformat(),
+                }
+            ]
+        },
+    )
     client = TestClient(make_app(fake))
     response = client.post("/api/playlists", json={"name": " Học bài "})
     assert response.status_code == 201
@@ -187,21 +218,28 @@ def test_playlist_create_injects_current_user_id():
 
 def test_playlist_track_create_uses_path_playlist_and_no_user_id():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("select", "playlists"): [{"id": str(PLAYLIST_ID)}],  # backend kiểm tra quyền sở hữu trước
-        ("insert", "playlist_tracks"): [{
-            "id": str(ROW_ID),
-            "playlist_id": str(PLAYLIST_ID),
-            "track_id": "licensed-1",
-            "track_name": "Bài 1",
-            "artist_name": "Ca sĩ",
-            "album_name": None,
-            "cover_url": None,
-            "spotify_url": None,
-            "position": 0,
-            "created_at": NOW.isoformat(),
-        }]
-    })
+    fake = FakeSupabase(
+        calls,
+        {
+            ("select", "playlists"): [
+                {"id": str(PLAYLIST_ID)}
+            ],  # backend kiểm tra quyền sở hữu trước
+            ("insert", "playlist_tracks"): [
+                {
+                    "id": str(ROW_ID),
+                    "playlist_id": str(PLAYLIST_ID),
+                    "track_id": "licensed-1",
+                    "track_name": "Bài 1",
+                    "artist_name": "Ca sĩ",
+                    "album_name": None,
+                    "cover_url": None,
+                    "spotify_url": None,
+                    "position": 0,
+                    "created_at": NOW.isoformat(),
+                }
+            ],
+        },
+    )
     client = TestClient(make_app(fake))
     response = client.post(
         f"/api/playlists/{PLAYLIST_ID}/tracks",
@@ -215,17 +253,22 @@ def test_playlist_track_create_uses_path_playlist_and_no_user_id():
 
 def test_playlist_item_create_injects_current_user_id():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("insert", "playlist_items"): [{
-            "id": str(ROW_ID),
-            "playlist_id": str(PLAYLIST_ID),
-            "user_id": str(USER_ID),
-            "provider": "licensed",
-            "track_id": "licensed-1",
-            "position": 0,
-            "added_at": NOW.isoformat(),
-        }]
-    })
+    fake = FakeSupabase(
+        calls,
+        {
+            ("insert", "playlist_items"): [
+                {
+                    "id": str(ROW_ID),
+                    "playlist_id": str(PLAYLIST_ID),
+                    "user_id": str(USER_ID),
+                    "provider": "licensed",
+                    "track_id": "licensed-1",
+                    "position": 0,
+                    "added_at": NOW.isoformat(),
+                }
+            ]
+        },
+    )
     client = TestClient(make_app(fake))
     response = client.post(
         f"/api/playlists/{PLAYLIST_ID}/items",
@@ -237,16 +280,21 @@ def test_playlist_item_create_injects_current_user_id():
 
 def test_history_create_injects_current_user_id():
     calls = []
-    fake = FakeSupabase(calls, {
-        ("insert", "listening_history"): [{
-            "id": str(ROW_ID),
-            "user_id": str(USER_ID),
-            "provider": "licensed",
-            "track_id": "licensed-1",
-            "listened_seconds": 31,
-            "played_at": NOW.isoformat(),
-        }]
-    })
+    fake = FakeSupabase(
+        calls,
+        {
+            ("insert", "listening_history"): [
+                {
+                    "id": str(ROW_ID),
+                    "user_id": str(USER_ID),
+                    "provider": "licensed",
+                    "track_id": "licensed-1",
+                    "listened_seconds": 31,
+                    "played_at": NOW.isoformat(),
+                }
+            ]
+        },
+    )
     client = TestClient(make_app(fake))
     response = client.post(
         "/api/listening-history",
@@ -268,6 +316,7 @@ def test_upstream_forbidden_is_not_silently_treated_as_success(monkeypatch):
 
     async def fake_request(*args, **kwargs):
         from fastapi import HTTPException
+
         raise HTTPException(status_code=403, detail="Bạn không có quyền truy cập dữ liệu này.")
 
     monkeypatch.setattr(supabase.SupabaseRestClient, "request", fake_request)
@@ -278,6 +327,7 @@ def test_upstream_forbidden_is_not_silently_treated_as_success(monkeypatch):
     client = SupabaseRestClient(settings, "user-access-token")
     with pytest.raises(Exception) as exc:
         import asyncio
+
         asyncio.run(client.select("favorites", select="id"))
     assert getattr(exc.value, "status_code", None) == 403
 
@@ -312,6 +362,7 @@ def test_rest_client_forwards_publishable_key_and_user_token(monkeypatch):
     )
     client = SupabaseRestClient(settings, "user-access-token")
     import asyncio
+
     asyncio.run(client.select("favorites", select="id"))
     assert seen["headers"]["apikey"] == "publishable-key"
     assert seen["headers"]["Authorization"] == "Bearer user-access-token"

@@ -1,14 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ExternalLink,
-  LoaderCircle,
-  Music2,
-  RefreshCw,
-  Search,
-  Play,
-} from "lucide-react";
+import { ExternalLink, LoaderCircle, Music2, RefreshCw, Search, Play } from "lucide-react";
 import { ApiError, type SpotifyTrack } from "@/lib/api";
 import { loadSpotifyBatch, mergeSpotifyTracks, type SpotifyBatch } from "@/lib/spotify-pages";
 import { useSpotifyPlayer } from "@/components/spotify-player-provider";
@@ -58,10 +51,30 @@ const CATEGORIES: MusicCategory[] = [
     query: "global pop hits",
     description: "Pop quốc tế và các bản hit phổ biến.",
   },
-  { id: "rnb", label: "R&B", query: "genre:r&b", description: "Khám phá các bài R&B trên Spotify." },
-  { id: "rock", label: "Rock", query: "genre:rock", description: "Khám phá các bài rock trên Spotify." },
-  { id: "jazz", label: "Jazz", query: "genre:jazz", description: "Khám phá các bản jazz trên Spotify." },
-  { id: "electronic", label: "Electronic", query: "genre:electronic", description: "Khám phá nhạc điện tử trên Spotify." },
+  {
+    id: "rnb",
+    label: "R&B",
+    query: "genre:r&b",
+    description: "Khám phá các bài R&B trên Spotify.",
+  },
+  {
+    id: "rock",
+    label: "Rock",
+    query: "genre:rock",
+    description: "Khám phá các bài rock trên Spotify.",
+  },
+  {
+    id: "jazz",
+    label: "Jazz",
+    query: "genre:jazz",
+    description: "Khám phá các bản jazz trên Spotify.",
+  },
+  {
+    id: "electronic",
+    label: "Electronic",
+    query: "genre:electronic",
+    description: "Khám phá nhạc điện tử trên Spotify.",
+  },
 ];
 
 function formatDuration(durationMs: number) {
@@ -84,14 +97,8 @@ export function MusicLibrary() {
   const morePendingRef = useRef(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
 
-  const {
-    authorized,
-    ready,
-    currentTrack,
-    playTrack,
-    extendPlaybackQueue,
-    connectSpotify,
-  } = useSpotifyPlayer();
+  const { authorized, ready, currentTrack, playTrack, extendPlaybackQueue, connectSpotify } =
+    useSpotifyPlayer();
 
   const category = CATEGORIES.find((item) => item.id === categoryId) ?? CATEGORIES[0]!;
   const activeQueryRef = useRef(category.query);
@@ -99,7 +106,10 @@ export function MusicLibrary() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const cleanup = () => { controller.abort(); moreControllerRef.current?.abort(); };
+    const cleanup = () => {
+      controller.abort();
+      moreControllerRef.current?.abort();
+    };
     morePendingRef.current = false;
     setLoadingMore(false);
     setMoreError("");
@@ -134,7 +144,7 @@ export function MusicLibrary() {
         setError(
           caught instanceof ApiError
             ? caught.message
-            : "Không thể tải kho nhạc Spotify lúc này. Hãy thử lại."
+            : "Không thể tải kho nhạc Spotify lúc này. Hãy thử lại.",
         );
       })
       .finally(() => {
@@ -164,7 +174,9 @@ export function MusicLibrary() {
       setMoreError(result.warning);
     } catch (caught) {
       if (!controller.signal.aborted && activeQueryRef.current === query) {
-        setMoreError(caught instanceof Error ? caught.message : "Không tải thêm được bài hát. Hãy thử lại.");
+        setMoreError(
+          caught instanceof Error ? caught.message : "Không tải thêm được bài hát. Hãy thử lại.",
+        );
       }
     } finally {
       if (!controller.signal.aborted && activeQueryRef.current === query) {
@@ -177,9 +189,12 @@ export function MusicLibrary() {
   useEffect(() => {
     const button = moreButtonRef.current;
     if (!button || loading || loadingMore || moreError || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) void loadMore();
-    }, { rootMargin: "240px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+      },
+      { rootMargin: "240px" },
+    );
     observer.observe(button);
     return () => observer.disconnect();
   }, [loading, loadingMore, moreError, loadMore]);
@@ -193,7 +208,9 @@ export function MusicLibrary() {
     }
 
     if (!ready) {
-      setPlayError("Spotify đã cấp quyền nhưng trình phát chưa sẵn sàng. Hãy đợi vài giây rồi thử lại.");
+      setPlayError(
+        "Spotify đã cấp quyền nhưng trình phát chưa sẵn sàng. Hãy đợi vài giây rồi thử lại.",
+      );
       return;
     }
 
@@ -203,7 +220,7 @@ export function MusicLibrary() {
       setPlayError(
         caught instanceof Error
           ? caught.message
-          : "Không thể phát bài hát trên Spotify. Hãy thử lại."
+          : "Không thể phát bài hát trên Spotify. Hãy thử lại.",
       );
     }
   }
@@ -221,9 +238,7 @@ export function MusicLibrary() {
           <div className="min-w-0 flex-1">
             <p className="eyebrow mb-2 text-lime-400">Tìm giai điệu của bạn</p>
             <h2 className="text-[23px] font-semibold tracking-tight">Cho tâm trạng hôm nay</h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-mist-300">
-              {category.description}
-            </p>
+            <p className="mt-2 text-[13px] leading-relaxed text-mist-300">{category.description}</p>
             <p className="mt-2 text-xs text-mist-400">
               {authorized
                 ? ready
@@ -269,7 +284,10 @@ export function MusicLibrary() {
       </div>
 
       {playError && (
-        <div role="alert" className="rounded-xl border border-red-800/70 bg-red-950/30 p-4 text-sm text-red-200">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-800/70 bg-red-950/30 p-4 text-sm text-red-200"
+        >
           {playError}
         </div>
       )}
@@ -282,9 +300,16 @@ export function MusicLibrary() {
       )}
 
       {!loading && error && (
-        <div role="alert" className="rounded-xl border border-red-800/70 bg-red-950/30 p-5 text-sm text-red-200">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-800/70 bg-red-950/30 p-5 text-sm text-red-200"
+        >
           <p>{error}</p>
-          <button type="button" onClick={reloadCategory} className="mt-3 rounded-lg border border-red-700 px-3 py-2 font-medium hover:bg-red-900/40">
+          <button
+            type="button"
+            onClick={reloadCategory}
+            className="mt-3 rounded-lg border border-red-700 px-3 py-2 font-medium hover:bg-red-900/40"
+          >
             Thử lại
           </button>
         </div>
@@ -294,7 +319,9 @@ export function MusicLibrary() {
         <div className="rounded-xl border border-dashed border-ink-700 p-8 text-center">
           <Music2 size={28} className="mx-auto mb-3 text-mist-400" />
           <p className="font-medium">Chưa tìm thấy bài hát trong mục này</p>
-          <p className="mt-1 text-sm text-mist-300">Chọn thể loại khác hoặc thử tìm kiếm tên bài hát cụ thể.</p>
+          <p className="mt-1 text-sm text-mist-300">
+            Chọn thể loại khác hoặc thử tìm kiếm tên bài hát cụ thể.
+          </p>
         </div>
       )}
 
@@ -302,10 +329,20 @@ export function MusicLibrary() {
         <section aria-label={`Bài hát: ${category.label}`}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold">{category.label} <span className="ml-2 text-xs font-normal text-mist-400">{tracks.length} bài hát</span></h3>
+              <h3 className="text-base font-semibold">
+                {category.label}{" "}
+                <span className="ml-2 text-xs font-normal text-mist-400">
+                  {tracks.length} bài hát
+                </span>
+              </h3>
               <p className="mt-1 text-xs text-mist-400">Khám phá từ danh mục Spotify</p>
             </div>
-            <a href="https://open.spotify.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-mist-300 hover:text-lime-400">
+            <a
+              href="https://open.spotify.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-mist-300 hover:text-lime-400"
+            >
               Spotify <ExternalLink size={13} />
             </a>
           </div>
@@ -334,21 +371,39 @@ export function MusicLibrary() {
                         <Music2 size={48} strokeWidth={1} aria-hidden />
                       </div>
                     )}
-                    <button type="button" onClick={() => void handlePlay(track)} className="cover-play"
-                      aria-label={`${!authorized ? "Kết nối Spotify để phát" : "Phát"} ${track.name}`} title={`Phát ${track.name}`}>
+                    <button
+                      type="button"
+                      onClick={() => void handlePlay(track)}
+                      className="cover-play"
+                      aria-label={`${!authorized ? "Kết nối Spotify để phát" : "Phát"} ${track.name}`}
+                      title={`Phát ${track.name}`}
+                    >
                       <Play size={19} fill="currentColor" className="ml-0.5" />
                     </button>
-                    {isCurrentTrack && <span className="absolute left-2.5 top-2.5 z-[1] rounded-md bg-black/70 px-2 py-1 text-[9px] font-semibold tracking-wide text-lime-300 backdrop-blur">ĐANG CHỌN</span>}
+                    {isCurrentTrack && (
+                      <span className="absolute left-2.5 top-2.5 z-[1] rounded-md bg-black/70 px-2 py-1 text-[9px] font-semibold tracking-wide text-lime-300 backdrop-blur">
+                        ĐANG CHỌN
+                      </span>
+                    )}
                   </div>
-                    <div className="min-w-0 px-0.5 pb-1 pt-3">
-                      <h4 className="truncate text-[13px] font-semibold leading-snug sm:text-sm" title={track.name}>{track.name}</h4>
-                      <p className="mt-1 truncate text-[11px] text-mist-300 sm:text-xs" title={track.artists.join(", ")}>
-                        {track.artists.join(", ") || "Chưa rõ nghệ sĩ"}
-                      </p>
-                      <p className="mt-2 truncate text-xs text-mist-400">
-                        {releaseYear ? `${releaseYear} · ` : ""}{formatDuration(track.duration_ms)}
-                      </p>
-                    </div>
+                  <div className="min-w-0 px-0.5 pb-1 pt-3">
+                    <h4
+                      className="truncate text-[13px] font-semibold leading-snug sm:text-sm"
+                      title={track.name}
+                    >
+                      {track.name}
+                    </h4>
+                    <p
+                      className="mt-1 truncate text-[11px] text-mist-300 sm:text-xs"
+                      title={track.artists.join(", ")}
+                    >
+                      {track.artists.join(", ") || "Chưa rõ nghệ sĩ"}
+                    </p>
+                    <p className="mt-2 truncate text-xs text-mist-400">
+                      {releaseYear ? `${releaseYear} · ` : ""}
+                      {formatDuration(track.duration_ms)}
+                    </p>
+                  </div>
                   <div className="track-utilities mt-2 flex items-center gap-1 border-t border-white/[0.05] pt-2">
                     <TrackActions track={track} />
                     <a
@@ -365,19 +420,35 @@ export function MusicLibrary() {
               );
             })}
           </div>
-          {moreError && <p role="alert" className="mt-4 rounded-lg border border-amber-700 p-3 text-sm text-amber-200">{moreError}</p>}
-          {nextOffset !== null && <div className="mt-6 text-center">
-            <button ref={moreButtonRef} type="button" onClick={() => void loadMore()} disabled={loadingMore}
-              className="inline-flex items-center gap-2 rounded-full border border-lime-500 px-6 py-3 text-sm font-semibold text-lime-300 hover:bg-lime-400/10 disabled:opacity-50">
-              {loadingMore && <LoaderCircle size={16} className="animate-spin" />}
-              {loadingMore ? "Đang tải thêm…" : "Tải thêm bài hát"}
-            </button>
-          </div>}
+          {moreError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-amber-700 p-3 text-sm text-amber-200"
+            >
+              {moreError}
+            </p>
+          )}
+          {nextOffset !== null && (
+            <div className="mt-6 text-center">
+              <button
+                ref={moreButtonRef}
+                type="button"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 rounded-full border border-lime-500 px-6 py-3 text-sm font-semibold text-lime-300 hover:bg-lime-400/10 disabled:opacity-50"
+              >
+                {loadingMore && <LoaderCircle size={16} className="animate-spin" />}
+                {loadingMore ? "Đang tải thêm…" : "Tải thêm bài hát"}
+              </button>
+            </div>
+          )}
         </section>
       )}
 
       <p className="text-xs leading-relaxed text-mist-400">
-        Dữ liệu bài hát và ảnh bìa được lấy từ Spotify, có liên kết mở bản gốc. Music Discovery Vietnam không tải xuống hoặc lưu trữ tệp âm thanh Spotify. Phát trực tiếp yêu cầu tài khoản Spotify Premium và quyền truy cập phù hợp.
+        Dữ liệu bài hát và ảnh bìa được lấy từ Spotify, có liên kết mở bản gốc. Music Discovery
+        Vietnam không tải xuống hoặc lưu trữ tệp âm thanh Spotify. Phát trực tiếp yêu cầu tài khoản
+        Spotify Premium và quyền truy cập phù hợp.
       </p>
     </div>
   );

@@ -23,8 +23,12 @@ class AudioContentCatalog:
 
     def __post_init__(self):
         self.indices = {row["id"]: index for index, row in enumerate(self.tracks)}
-        if (len(self.indices) != len(self.tracks) or self.weights.shape != (len(self.tracks), len(self.tags))
-                or not np.isfinite(self.weights).all() or (self.weights < 0).any()):
+        if (
+            len(self.indices) != len(self.tracks)
+            or self.weights.shape != (len(self.tracks), len(self.tags))
+            or not np.isfinite(self.weights).all()
+            or (self.weights < 0).any()
+        ):
             raise ValueError("Invalid audio tag catalog")
         self.recordings = np.asarray([row["sha256"] for row in self.tracks])
         self.groups = {
@@ -50,7 +54,9 @@ class AudioContentCatalog:
         context = self.vectors[seed]
         if previous:
             recency = 0.65 ** np.arange(len(previous))
-            history_vector = np.average(self.vectors[list(previous.values())], axis=0, weights=recency)
+            history_vector = np.average(
+                self.vectors[list(previous.values())], axis=0, weights=recency
+            )
             context = 0.8 * context + 0.2 * history_vector
         scores = self.vectors @ context
         matches = []
@@ -81,7 +87,9 @@ class AudioContentCatalog:
         if seed is not None:
             contributions = self.prominence[index] * self.prominence[seed]
             top = np.argsort(-contributions, kind="stable")[:3]
-            item["shared_tags"] = [self.tags[column]["label"] for column in top if contributions[column] > 0]
+            item["shared_tags"] = [
+                self.tags[column]["label"] for column in top if contributions[column] > 0
+            ]
         return item
 
 
@@ -90,7 +98,12 @@ def _load(bundle, _bundle_stamp, artifact, _artifact_stamp):
     data = json.loads(artifact.read_text(encoding="utf-8"))
     if data["version"] != VERSION or data["embedding_index_sha256"] != file_hash(bundle):
         raise ValueError("Audio tags do not match the selected reference index")
-    return AudioContentCatalog(data["tracks"], data["tags"], np.asarray(data["weights"], dtype=np.float32), data["evaluation"])
+    return AudioContentCatalog(
+        data["tracks"],
+        data["tags"],
+        np.asarray(data["weights"], dtype=np.float32),
+        data["evaluation"],
+    )
 
 
 def load_audio_content(bundle_path):

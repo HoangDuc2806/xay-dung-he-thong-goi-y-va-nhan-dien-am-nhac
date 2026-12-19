@@ -19,13 +19,20 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_exc(_: Request, exc: StarletteHTTPException):
         # Giữ lại header của lỗi (ví dụ Retry-After khi bị giới hạn tốc độ, WWW-Authenticate khi 401).
-        return JSONResponse(error_body(f"http_{exc.status_code}", str(exc.detail)), status_code=exc.status_code,
-                            headers=getattr(exc, "headers", None))
+        return JSONResponse(
+            error_body(f"http_{exc.status_code}", str(exc.detail)),
+            status_code=exc.status_code,
+            headers=getattr(exc, "headers", None),
+        )
 
     @app.exception_handler(RequestValidationError)
     async def validation_exc(_: Request, exc: RequestValidationError):
-        fields = [{"field": ".".join(str(p) for p in e["loc"]), "message": e["msg"]} for e in exc.errors()]
-        return JSONResponse(error_body("validation_error", "Dữ liệu gửi lên không hợp lệ.", fields), status_code=422)
+        fields = [
+            {"field": ".".join(str(p) for p in e["loc"]), "message": e["msg"]} for e in exc.errors()
+        ]
+        return JSONResponse(
+            error_body("validation_error", "Dữ liệu gửi lên không hợp lệ.", fields), status_code=422
+        )
 
     @app.exception_handler(Exception)
     async def unhandled(_: Request, exc: Exception):

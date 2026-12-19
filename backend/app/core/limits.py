@@ -3,6 +3,7 @@
 Chỉ dùng thư viện chuẩn để dễ kiểm thử. Khi chạy nhiều worker, mỗi worker có
 bộ đếm riêng, nên giới hạn thực tế là `limit * số worker`.
 """
+
 from __future__ import annotations
 
 import math
@@ -16,8 +17,14 @@ T = TypeVar("T")
 class SlidingWindowLimiter:
     """Cho phép tối đa `limit` yêu cầu trong `window` giây cho mỗi khóa (ví dụ IP)."""
 
-    def __init__(self, limit: int, window: float = 60.0, *, max_keys: int = 10_000,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        limit: int,
+        window: float = 60.0,
+        *,
+        max_keys: int = 10_000,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.limit, self.window, self.max_keys, self._clock = limit, window, max_keys, clock
         self._hits: OrderedDict[Hashable, deque[float]] = OrderedDict()
 
@@ -44,8 +51,9 @@ class SlidingWindowLimiter:
 class TTLCache(Generic[T]):
     """Cache có hạn dùng và số mục tối đa; xóa mục dùng lâu nhất khi đầy."""
 
-    def __init__(self, ttl: float, max_items: int = 256,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, ttl: float, max_items: int = 256, clock: Callable[[], float] = time.monotonic
+    ) -> None:
         self.ttl, self.max_items, self._clock = ttl, max_items, clock
         self._items: OrderedDict[Hashable, tuple[float, T]] = OrderedDict()
 

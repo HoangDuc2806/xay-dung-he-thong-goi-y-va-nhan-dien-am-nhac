@@ -1,4 +1,5 @@
 """Public Spotify catalog search endpoint; no user-specific data is requested."""
+
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Header, HTTPException, Request
@@ -31,8 +32,11 @@ def limit_search_rate(request: Request, settings: Settings = Depends(get_setting
         _search_limiter = SlidingWindowLimiter(limit, 60.0)
     retry_after = _search_limiter.check(_client_key(request, settings))
     if retry_after is not None:
-        raise HTTPException(status_code=429, detail="Bạn tìm kiếm quá nhanh. Hãy thử lại sau ít giây.",
-                            headers={"Retry-After": str(retry_after)})
+        raise HTTPException(
+            status_code=429,
+            detail="Bạn tìm kiếm quá nhanh. Hãy thử lại sau ít giây.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
 
 class SpotifyTrack(BaseModel):
@@ -60,8 +64,12 @@ class SpotifySearchResponse(BaseModel):
     total: int | None = None
 
 
-@router.get("/search", response_model=SpotifySearchResponse, summary="Search Spotify tracks",
-            dependencies=[Depends(limit_search_rate)])
+@router.get(
+    "/search",
+    response_model=SpotifySearchResponse,
+    summary="Search Spotify tracks",
+    dependencies=[Depends(limit_search_rate)],
+)
 async def search_tracks(
     q: str = Query(min_length=1, max_length=200, description="Tên bài hát, nghệ sĩ hoặc album"),
     limit: int = Query(default=10, ge=1, le=10),
@@ -72,6 +80,7 @@ async def search_tracks(
     query = q.strip()
     if not query:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=422, detail="Hãy nhập tên bài hát hoặc nghệ sĩ.")
     page = await search_spotify_tracks(query, limit, market, settings, offset=offset)
     return SpotifySearchResponse(query=query, market=market, limit=limit, offset=offset, **page)
@@ -91,33 +100,42 @@ async def spotify_now_playing(
             response = await client.get(
                 "https://api.spotify.com/v1/me/player/currently-playing",
                 headers={"Authorization": f"Bearer {spotify_token}"},
-                params={"additional_types":"track"},
+                params={"additional_types": "track"},
             )
-    except (httpx.TimeoutException,httpx.RequestError) as exc:
-        raise HTTPException(status_code=503,detail="Không kết nối được Spotify Now Playing.") from exc
-    if response.status_code==204:
-        return {"status":"not_playing","track":None}
-    if response.status_code in (401,403):
-        raise HTTPException(status_code=response.status_code,detail="Spotify chưa cấp quyền đọc bài đang phát. Hãy kết nối lại với user-read-currently-playing.")
-    if response.status_code==429:
-        raise HTTPException(status_code=429,detail="Spotify giới hạn số yêu cầu. Hãy thử lại sau.")
+    except (httpx.TimeoutException, httpx.RequestError) as exc:
+        raise HTTPException(
+            status_code=503, detail="Không kết nối được Spotify Now Playing."
+        ) from exc
+    if response.status_code == 204:
+        return {"status": "not_playing", "track": None}
+    if response.status_code in (401, 403):
+        raise HTTPException(
+            status_code=response.status_code,
+            detail="Spotify chưa cấp quyền đọc bài đang phát. Hãy kết nối lại với user-read-currently-playing.",
+        )
+    if response.status_code == 429:
+        raise HTTPException(status_code=429, detail="Spotify giới hạn số yêu cầu. Hãy thử lại sau.")
     if not response.is_success:
-        raise HTTPException(status_code=502,detail="Spotify không trả được trạng thái phát nhạc.")
+        raise HTTPException(status_code=502, detail="Spotify không trả được trạng thái phát nhạc.")
     try:
-        payload=response.json()
+        payload = response.json()
     except ValueError as exc:
-        raise HTTPException(status_code=502,detail="Dữ liệu Spotify không hợp lệ.") from exc
-    item=payload.get("item") if isinstance(payload,dict) else None
-    if not item or item.get("type")!="track":
-        return {"status":"not_playing","track":None}
+        raise HTTPException(status_code=502, detail="Dữ liệu Spotify không hợp lệ.") from exc
+    item = payload.get("item") if isinstance(payload, dict) else None
+    if not item or item.get("type") != "track":
+        return {"status": "not_playing", "track": None}
     return {
-        "status":"playing" if payload.get("is_playing") else "paused",
-        "track":{
-            "id":item.get("id"),"name":item.get("name"),
-            "artists":[x.get("name","") for x in item.get("artists",[])],
-            "album":(item.get("album") or {}).get("name"),
-            "image_url":next((x.get("url") for x in (item.get("album") or {}).get("images",[]) if x.get("url")),None),
-            "spotify_url":(item.get("external_urls") or {}).get("spotify"),
-            "duration_ms":item.get("duration_ms"),
+        "status": "playing" if payload.get("is_playing") else "paused",
+        "track": {
+            "id": item.get("id"),
+            "name": item.get("name"),
+            "artists": [x.get("name", "") for x in item.get("artists", [])],
+            "album": (item.get("album") or {}).get("name"),
+            "image_url": next(
+                (x.get("url") for x in (item.get("album") or {}).get("images", []) if x.get("url")),
+                None,
+            ),
+            "spotify_url": (item.get("external_urls") or {}).get("spotify"),
+            "duration_ms": item.get("duration_ms"),
         },
     }

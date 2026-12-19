@@ -159,10 +159,14 @@ def parse_acoustid_matches(payload: dict[str, Any], *, limit: int = 5) -> list[d
             releases = recording.get("releases") or []
             release_groups = recording.get("releasegroups") or []
             first_release = releases[0] if releases and isinstance(releases[0], dict) else {}
-            first_group = release_groups[0] if release_groups and isinstance(release_groups[0], dict) else {}
+            first_group = (
+                release_groups[0] if release_groups and isinstance(release_groups[0], dict) else {}
+            )
             album = first_release.get("title") or first_group.get("title")
             release_date = first_release.get("date") or first_group.get("firstreleasedate")
-            year_match = re.match(r"^(\d{4})", release_date) if isinstance(release_date, str) else None
+            year_match = (
+                re.match(r"^(\d{4})", release_date) if isinstance(release_date, str) else None
+            )
             recording_id = recording.get("id") if isinstance(recording.get("id"), str) else None
             identity = recording_id or f"{title.casefold()}|{'|'.join(artists).casefold()}"
 
@@ -174,8 +178,12 @@ def parse_acoustid_matches(payload: dict[str, Any], *, limit: int = 5) -> list[d
                 "score": score,
                 "acoustid_id": acoustid_id,
                 "musicbrainz_recording_id": recording_id,
-                "musicbrainz_url": f"https://musicbrainz.org/recording/{recording_id}" if recording_id else None,
-                "acoustid_url": f"https://acoustid.org/track/{acoustid_id}" if acoustid_id else None,
+                "musicbrainz_url": f"https://musicbrainz.org/recording/{recording_id}"
+                if recording_id
+                else None,
+                "acoustid_url": f"https://acoustid.org/track/{acoustid_id}"
+                if acoustid_id
+                else None,
             }
             existing = normalized.get(identity)
             if existing is None or score > existing["score"]:

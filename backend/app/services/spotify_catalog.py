@@ -1,4 +1,5 @@
 """Server-side Spotify catalog search using Client Credentials OAuth."""
+
 from __future__ import annotations
 
 import time
@@ -37,7 +38,9 @@ async def _get_access_token(client: httpx.AsyncClient, settings: Settings) -> st
             data={"grant_type": "client_credentials"},
         )
     except (httpx.TimeoutException, httpx.RequestError) as exc:
-        raise HTTPException(status_code=503, detail="Không kết nối được dịch vụ xác thực Spotify.") from exc
+        raise HTTPException(
+            status_code=503, detail="Không kết nối được dịch vụ xác thực Spotify."
+        ) from exc
 
     if response.status_code != 200:
         # Do not return provider response details or credentials to the client.
@@ -65,23 +68,35 @@ def _normalise_track(item: dict[str, Any]) -> dict[str, Any] | None:
         return None
     album = item.get("album") or {}
     images = album.get("images") or []
-    image_url = next((image.get("url") for image in images if isinstance(image, dict) and image.get("url")), None)
+    image_url = next(
+        (image.get("url") for image in images if isinstance(image, dict) and image.get("url")), None
+    )
     external_urls = item.get("external_urls") or {}
-    artists = [artist.get("name") for artist in item.get("artists", []) if isinstance(artist, dict) and artist.get("name")]
+    artists = [
+        artist.get("name")
+        for artist in item.get("artists", [])
+        if isinstance(artist, dict) and artist.get("name")
+    ]
     return {
         "id": track_id,
         "name": str(item.get("name") or "Không rõ tên bài hát"),
         "artists": artists,
         "album_name": album.get("name") if isinstance(album.get("name"), str) else None,
         "album_image_url": image_url,
-        "release_date": album.get("release_date") if isinstance(album.get("release_date"), str) else None,
+        "release_date": album.get("release_date")
+        if isinstance(album.get("release_date"), str)
+        else None,
         "duration_ms": item.get("duration_ms") if isinstance(item.get("duration_ms"), int) else 0,
-        "spotify_url": external_urls.get("spotify") if isinstance(external_urls.get("spotify"), str) else f"https://open.spotify.com/track/{track_id}",
+        "spotify_url": external_urls.get("spotify")
+        if isinstance(external_urls.get("spotify"), str)
+        else f"https://open.spotify.com/track/{track_id}",
         "uri": item.get("uri") if isinstance(item.get("uri"), str) else f"spotify:track:{track_id}",
     }
 
 
-async def search_spotify_tracks(query: str, limit: int, market: str, settings: Settings, *, offset:int=0) -> dict[str, Any]:
+async def search_spotify_tracks(
+    query: str, limit: int, market: str, settings: Settings, *, offset: int = 0
+) -> dict[str, Any]:
     """Search Spotify's public catalog. Credentials remain on the backend."""
     query = query.strip()
     if not query:
@@ -96,22 +111,36 @@ async def search_spotify_tracks(query: str, limit: int, market: str, settings: S
             response = await client.get(
                 "https://api.spotify.com/v1/search",
                 headers={"Authorization": f"Bearer {token}"},
-                params={"q": query, "type": "track", "limit": limit, "market": market, "offset": offset},
+                params={
+                    "q": query,
+                    "type": "track",
+                    "limit": limit,
+                    "market": market,
+                    "offset": offset,
+                },
             )
     except HTTPException:
         raise
     except (httpx.TimeoutException, httpx.RequestError) as exc:
-        raise HTTPException(status_code=503, detail="Không kết nối được Spotify. Hãy thử lại sau.") from exc
+        raise HTTPException(
+            status_code=503, detail="Không kết nối được Spotify. Hãy thử lại sau."
+        ) from exc
 
     if response.status_code == 401:
         # A cached token can be invalidated/replaced on the next request.
         global _TOKEN, _TOKEN_EXPIRES_AT
         _TOKEN, _TOKEN_EXPIRES_AT = None, 0.0
-        raise HTTPException(status_code=503, detail="Phiên kết nối Spotify đã hết hạn. Hãy thử lại.")
+        raise HTTPException(
+            status_code=503, detail="Phiên kết nối Spotify đã hết hạn. Hãy thử lại."
+        )
     if response.status_code == 429:
-        raise HTTPException(status_code=503, detail="Spotify đang giới hạn số yêu cầu. Vui lòng thử lại sau.")
+        raise HTTPException(
+            status_code=503, detail="Spotify đang giới hạn số yêu cầu. Vui lòng thử lại sau."
+        )
     if response.status_code != 200:
-        raise HTTPException(status_code=503, detail="Spotify chưa thể trả kết quả tìm kiếm lúc này.")
+        raise HTTPException(
+            status_code=503, detail="Spotify chưa thể trả kết quả tìm kiếm lúc này."
+        )
     try:
         page = response.json().get("tracks", {})
         items = page.get("items", [])
@@ -119,10 +148,18 @@ async def search_spotify_tracks(query: str, limit: int, market: str, settings: S
             raise ValueError("Expected a page of tracks")
     except (ValueError, TypeError, AttributeError):
         raise HTTPException(status_code=503, detail="Dữ liệu tìm kiếm từ Spotify không hợp lệ.")
-    tracks = [track for item in items if isinstance(item, dict) if (track := _normalise_track(item)) is not None]
+    tracks = [
+        track
+        for item in items
+        if isinstance(item, dict)
+        if (track := _normalise_track(item)) is not None
+    ]
     next_offset = offset + limit if page.get("next") and offset + limit <= 1000 else None
     total = page.get("total")
-    result = {"items": tracks, "next_offset": next_offset,
-              "total": total if isinstance(total,int) and total >= 0 else None}
+    result = {
+        "items": tracks,
+        "next_offset": next_offset,
+        "total": total if isinstance(total, int) and total >= 0 else None,
+    }
     _SEARCH_CACHE.put(cache_key, result)
     return {**result, "items": list(tracks)}

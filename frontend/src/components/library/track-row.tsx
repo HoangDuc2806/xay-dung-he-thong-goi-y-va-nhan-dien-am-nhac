@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import { ExternalLink, Music2, PlayCircle } from "lucide-react";
 import type { SpotifyTrack } from "@/lib/api";
 import { useSpotifyPlayer } from "@/components/spotify-player-provider";
-import { savedToSpotifyTrack, spotifyTrackUrl, type SavedTrackMeta, type TrackProvider } from "@/lib/library-api";
+import {
+  savedToSpotifyTrack,
+  spotifyTrackUrl,
+  type SavedTrackMeta,
+  type TrackProvider,
+} from "@/lib/library-api";
 
 type TrackRowProps = {
   provider: TrackProvider;
@@ -24,7 +29,9 @@ export function TrackRow({ provider, trackId, meta, subtitle, onPlay, actions }:
   const isSpotify = provider === "spotify";
   const title = meta.track_name ?? (isSpotify ? "Bài hát Spotify" : "Bài hát");
   const track = isSpotify ? savedToSpotifyTrack({ track_id: trackId, ...meta }) : null;
-  const isCurrent = Boolean(track && (currentTrack?.id === trackId || currentTrack?.uri === track.uri));
+  const isCurrent = Boolean(
+    track && (currentTrack?.id === trackId || currentTrack?.uri === track.uri),
+  );
 
   return (
     <li
@@ -33,7 +40,12 @@ export function TrackRow({ provider, trackId, meta, subtitle, onPlay, actions }:
       }`}
     >
       {meta.cover_url ? (
-        <img src={meta.cover_url} alt={`Ảnh bìa ${title}`} loading="lazy" className="size-14 shrink-0 rounded-lg object-cover" />
+        <img
+          src={meta.cover_url}
+          alt={`Ảnh bìa ${title}`}
+          loading="lazy"
+          className="size-14 shrink-0 rounded-lg object-cover"
+        />
       ) : (
         <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-ink-800 text-mist-400">
           <Music2 size={20} aria-hidden />
@@ -45,7 +57,9 @@ export function TrackRow({ provider, trackId, meta, subtitle, onPlay, actions }:
         <p className="truncate text-sm text-mist-300">{meta.artist_name ?? "Chưa rõ nghệ sĩ"}</p>
         {subtitle && <p className="truncate text-xs text-mist-400">{subtitle}</p>}
         {isCurrent && (
-          <p className="text-xs font-medium text-lime-400">{paused ? "Đang tạm dừng" : "Đang phát"}</p>
+          <p className="text-xs font-medium text-lime-400">
+            {paused ? "Đang tạm dừng" : "Đang phát"}
+          </p>
         )}
       </div>
 
@@ -91,10 +105,17 @@ export function LoadingBox({ text }: { text: string }) {
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-red-800/70 bg-red-950/30 p-4 text-sm text-red-200">
+    <div
+      role="alert"
+      className="rounded-xl border border-red-800/70 bg-red-950/30 p-4 text-sm text-red-200"
+    >
       <p>{message}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="mt-3 rounded-lg border border-red-700 px-3 py-2 font-medium hover:bg-red-900/40">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-3 rounded-lg border border-red-700 px-3 py-2 font-medium hover:bg-red-900/40"
+        >
           Thử lại
         </button>
       )}

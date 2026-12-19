@@ -18,7 +18,8 @@ export const libraryKeys = {
   favorites: (uid?: string) => ["favorites", uid] as const,
   history: (uid?: string) => ["history", uid] as const,
   playlists: (uid?: string) => ["playlists", uid] as const,
-  playlistTracks: (uid: string | undefined, playlistId: string) => ["playlist-tracks", uid, playlistId] as const,
+  playlistTracks: (uid: string | undefined, playlistId: string) =>
+    ["playlist-tracks", uid, playlistId] as const,
 };
 
 export function useFavorites() {

@@ -1,5 +1,6 @@
 const CLIENT_ID = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID ?? "";
-const REDIRECT_URI = process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI ?? "http://127.0.0.1:3000/spotify/callback";
+const REDIRECT_URI =
+  process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI ?? "http://127.0.0.1:3000/spotify/callback";
 
 const ACCESS_TOKEN_KEY = "mdv_spotify_access_token";
 const REFRESH_TOKEN_KEY = "mdv_spotify_refresh_token";
@@ -43,7 +44,8 @@ export async function startSpotifyAuthorization(returnTo = "/search") {
   const verifier = randomString(96);
   const state = randomString(32);
   const challenge = await createCodeChallenge(verifier);
-  const safeReturnTo = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/search";
+  const safeReturnTo =
+    returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/search";
 
   sessionStorage.setItem(VERIFIER_KEY, verifier);
   sessionStorage.setItem(STATE_KEY, state);
@@ -105,7 +107,10 @@ export async function completeSpotifyAuthorization(search: string) {
   if (!returnedState || !expectedState || returnedState !== expectedState) {
     throw new Error("Trạng thái OAuth không hợp lệ. Hãy thử kết nối Spotify lại.");
   }
-  if (!verifier) throw new Error("Không tìm thấy PKCE verifier. Hãy bắt đầu kết nối từ cùng trình duyệt và địa chỉ website.");
+  if (!verifier)
+    throw new Error(
+      "Không tìm thấy PKCE verifier. Hãy bắt đầu kết nối từ cùng trình duyệt và địa chỉ website.",
+    );
 
   const response = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
@@ -121,7 +126,11 @@ export async function completeSpotifyAuthorization(search: string) {
   });
   const body = (await response.json().catch(() => ({}))) as SpotifyTokenResponse;
   if (!response.ok) {
-    throw new Error(body.error_description ?? body.error ?? "Không đổi được mã đăng nhập Spotify thành access token.");
+    throw new Error(
+      body.error_description ??
+        body.error ??
+        "Không đổi được mã đăng nhập Spotify thành access token.",
+    );
   }
 
   saveTokens(body, false);
@@ -178,8 +187,11 @@ export function startSpotifyAuthorizationFromCurrentHost(returnTo = "/search") {
   }
   const redirect = new URL(REDIRECT_URI);
   if (window.location.hostname === "localhost" && redirect.hostname === "127.0.0.1") {
-    const safeReturnTo = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/search";
-    window.location.assign(`${redirect.origin}/spotify/connect?returnTo=${encodeURIComponent(safeReturnTo)}`);
+    const safeReturnTo =
+      returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/search";
+    window.location.assign(
+      `${redirect.origin}/spotify/connect?returnTo=${encodeURIComponent(safeReturnTo)}`,
+    );
     return;
   }
   void startSpotifyAuthorization(returnTo).catch((error: unknown) => {

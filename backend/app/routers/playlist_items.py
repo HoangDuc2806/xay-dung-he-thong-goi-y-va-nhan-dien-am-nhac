@@ -2,6 +2,7 @@
 
 Không đồng bộ dữ liệu sang playlist_tracks và không xóa bảng cũ ở Phase 3.2.
 """
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -37,7 +38,11 @@ async def add_playlist_item(
 ) -> dict:
     rows = await db.insert(
         "playlist_items",
-        {"playlist_id": str(playlist_id), "user_id": str(context.user.id), **payload.model_dump(mode="json")},
+        {
+            "playlist_id": str(playlist_id),
+            "user_id": str(context.user.id),
+            **payload.model_dump(mode="json"),
+        },
         select=ITEM_FIELDS,
     )
     if not rows:

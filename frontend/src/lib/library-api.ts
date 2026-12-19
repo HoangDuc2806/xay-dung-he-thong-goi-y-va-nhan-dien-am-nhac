@@ -61,7 +61,8 @@ export type TrackMetaInput = {
   spotify_url?: string;
 };
 
-export const spotifyTrackUrl = (id: string) => `https://open.spotify.com/track/${encodeURIComponent(id)}`;
+export const spotifyTrackUrl = (id: string) =>
+  `https://open.spotify.com/track/${encodeURIComponent(id)}`;
 
 function httpsOnly(url: string | null | undefined): string | undefined {
   return url && url.toLowerCase().startsWith("https://") ? url : undefined;
@@ -101,7 +102,9 @@ type SpotifyTrackLike = {
 };
 
 /** Dựng lại SpotifyTrack từ dữ liệu đã lưu để phát bằng trình phát hiện tại. */
-export function savedToSpotifyTrack(item: { track_id: string } & Partial<SavedTrackMeta>): SpotifyTrack {
+export function savedToSpotifyTrack(
+  item: { track_id: string } & Partial<SavedTrackMeta>,
+): SpotifyTrack {
   return {
     id: item.track_id,
     name: item.track_name ?? "Bài hát Spotify",
@@ -124,7 +127,12 @@ async function accessToken(): Promise<string> {
   return token;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const token = await accessToken();
   let response: Response;
   try {
@@ -144,14 +152,18 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   }
 
   if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as
-      | { error?: { message?: string }; detail?: string }
-      | null;
+    const payload = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+      detail?: string;
+    } | null;
     const fallback =
       response.status === 401
         ? "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại."
         : "Máy chủ không xử lý được yêu cầu.";
-    throw new ApiError(payload?.error?.message ?? (typeof payload?.detail === "string" ? payload.detail : fallback), response.status);
+    throw new ApiError(
+      payload?.error?.message ?? (typeof payload?.detail === "string" ? payload.detail : fallback),
+      response.status,
+    );
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -192,7 +204,8 @@ export const addFavorite = (track: SpotifyTrack) =>
     ...metaFromSpotifyTrack(track),
   });
 
-export const removeFavorite = (favoriteId: string) => request<void>("DELETE", `/api/favorites/${favoriteId}`);
+export const removeFavorite = (favoriteId: string) =>
+  request<void>("DELETE", `/api/favorites/${favoriteId}`);
 
 export const favoriteKey = (provider: TrackProvider, trackId: string) => `${provider}:${trackId}`;
 
@@ -200,22 +213,36 @@ export const favoriteKey = (provider: TrackProvider, trackId: string) => `${prov
 export const HISTORY_PAGE_SIZE = 50;
 
 export const listHistory = (signal?: AbortSignal) =>
-  request<HistoryItem[]>("GET", `/api/listening-history?limit=${HISTORY_PAGE_SIZE}`, undefined, signal);
+  request<HistoryItem[]>(
+    "GET",
+    `/api/listening-history?limit=${HISTORY_PAGE_SIZE}`,
+    undefined,
+    signal,
+  );
 
-export type HistoryInput = TrackMetaInput & { provider: TrackProvider; track_id: string; listened_seconds?: number };
+export type HistoryInput = TrackMetaInput & {
+  provider: TrackProvider;
+  track_id: string;
+  listened_seconds?: number;
+};
 
-export const recordHistory = (input: HistoryInput) => request<HistoryItem>("POST", "/api/listening-history", input);
+export const recordHistory = (input: HistoryInput) =>
+  request<HistoryItem>("POST", "/api/listening-history", input);
 
-export const deleteHistoryItem = (id: string) => request<void>("DELETE", `/api/listening-history/${id}`);
+export const deleteHistoryItem = (id: string) =>
+  request<void>("DELETE", `/api/listening-history/${id}`);
 
 export const clearHistory = () => request<void>("DELETE", "/api/listening-history");
 
 // ---------- Playlist ----------
-export const listPlaylists = (signal?: AbortSignal) => request<PlaylistSummary[]>("GET", "/api/playlists", undefined, signal);
+export const listPlaylists = (signal?: AbortSignal) =>
+  request<PlaylistSummary[]>("GET", "/api/playlists", undefined, signal);
 
-export const createPlaylist = (name: string) => request<PlaylistSummary>("POST", "/api/playlists", { name });
+export const createPlaylist = (name: string) =>
+  request<PlaylistSummary>("POST", "/api/playlists", { name });
 
-export const renamePlaylist = (id: string, name: string) => request<PlaylistSummary>("PATCH", `/api/playlists/${id}`, { name });
+export const renamePlaylist = (id: string, name: string) =>
+  request<PlaylistSummary>("PATCH", `/api/playlists/${id}`, { name });
 
 export const deletePlaylist = (id: string) => request<void>("DELETE", `/api/playlists/${id}`);
 

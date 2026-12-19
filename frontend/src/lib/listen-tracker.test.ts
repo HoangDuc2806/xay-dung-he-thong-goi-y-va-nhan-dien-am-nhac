@@ -33,7 +33,9 @@ describe("nextListenStep", () => {
   });
 
   it("không ghi khi bài đang tải hoặc đang tạm dừng", () => {
-    expect(simulate([{ loading: true }, { paused: true }, { paused: true, loading: true }])).toEqual([]);
+    expect(
+      simulate([{ loading: true }, { paused: true }, { paused: true, loading: true }]),
+    ).toEqual([]);
   });
 
   it("ghi đúng một lần khi bài thực sự bắt đầu phát", () => {
@@ -60,7 +62,14 @@ describe("nextListenStep", () => {
   });
 
   it("đổi sang bài khác tạo lượt nghe mới cho bài đó", () => {
-    expect(simulate([{ key: "A" }, { key: "A", position: 5000 }, { key: "B" }, { key: "B", position: 3000 }])).toEqual(["A", "B"]);
+    expect(
+      simulate([
+        { key: "A" },
+        { key: "A", position: 5000 },
+        { key: "B" },
+        { key: "B", position: 3000 },
+      ]),
+    ).toEqual(["A", "B"]);
   });
 
   it("bài kết thúc rồi phát lại là lượt nghe mới", () => {
@@ -76,29 +85,45 @@ describe("nextListenStep", () => {
   });
 
   it("bấm phát lại từ đầu sau khi đã nghe >= 10 giây là lượt nghe mới", () => {
-    expect(simulate([{ position: 0 }, { position: 30_000 }, { position: 100 }, { position: 2000 }])).toEqual(["A", "A"]);
+    expect(
+      simulate([{ position: 0 }, { position: 30_000 }, { position: 100 }, { position: 2000 }]),
+    ).toEqual(["A", "A"]);
   });
 
   it("phát lại từ đầu khi mới nghe vài giây KHÔNG tạo lượt nghe mới", () => {
-    expect(simulate([{ position: 0 }, { position: 4000 }, { position: 100 }, { position: 1500 }])).toEqual(["A"]);
+    expect(
+      simulate([{ position: 0 }, { position: 4000 }, { position: 100 }, { position: 1500 }]),
+    ).toEqual(["A"]);
   });
 
   it("tua lùi về giữa bài (không phải đầu bài) không tạo lượt nghe mới", () => {
-    expect(simulate([{ position: 0 }, { position: 90_000 }, { position: 30_000 }, { position: 31_000 }])).toEqual(["A"]);
+    expect(
+      simulate([{ position: 0 }, { position: 90_000 }, { position: 30_000 }, { position: 31_000 }]),
+    ).toEqual(["A"]);
   });
 
   it("mất trạng thái (null) rồi phát tiếp bài cũ là lượt nghe mới", () => {
-    expect(simulate([{ position: 0 }, { position: 20_000 }, { key: null }, { position: 20_000 }])).toEqual(["A", "A"]);
+    expect(
+      simulate([{ position: 0 }, { position: 20_000 }, { key: null }, { position: 20_000 }]),
+    ).toEqual(["A", "A"]);
   });
 
   it("chỉ ghi khi hết loading, dù đã có nhiều sự kiện trước đó", () => {
-    expect(simulate([{ loading: true }, { loading: true, position: 0 }, { loading: false, position: 10 }])).toEqual(["A"]);
+    expect(
+      simulate([
+        { loading: true },
+        { loading: true, position: 0 },
+        { loading: false, position: 10 },
+      ]),
+    ).toEqual(["A"]);
   });
 });
 
 describe("spotifyTrackIdFromUri", () => {
   it("lấy id từ URI bài hát", () => {
-    expect(spotifyTrackIdFromUri("spotify:track:4uLU6hMCjMI75M1A2tKUQC")).toBe("4uLU6hMCjMI75M1A2tKUQC");
+    expect(spotifyTrackIdFromUri("spotify:track:4uLU6hMCjMI75M1A2tKUQC")).toBe(
+      "4uLU6hMCjMI75M1A2tKUQC",
+    );
   });
   it("bỏ qua podcast, local file và giá trị rỗng", () => {
     expect(spotifyTrackIdFromUri("spotify:episode:abc")).toBeNull();

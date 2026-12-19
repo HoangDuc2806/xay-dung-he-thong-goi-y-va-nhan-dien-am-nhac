@@ -1,2 +1,4 @@
 import { RegisterForm } from "@/components/auth-forms";
-export default function Page() { return <RegisterForm />; }
+export default function Page() {
+  return <RegisterForm />;
+}

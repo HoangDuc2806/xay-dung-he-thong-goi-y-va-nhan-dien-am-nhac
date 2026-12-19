@@ -6,10 +6,7 @@ from pathlib import Path
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env.local",
-        extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=".env.local", extra="ignore")
 
     app_name: str = "Music Discovery Vietnam API"
     environment: str = "development"
@@ -30,13 +27,27 @@ class Settings(BaseSettings):
     spotify_search_rate_limit_per_minute: int = 120
     # Chỉ bật khi backend nằm sau reverse proxy đáng tin cậy (Render, Railway, Nginx...).
     rate_limit_trust_forwarded_for: bool = False
-    recommendation_model_path: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "recommender.json")
-    discovery_cache_path: Path | None = Path(__file__).resolve().parents[2] / "data" / "discovery.sqlite3"
-    recognition_local_bundle: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "local_recognition.npz")
-    recognition_local_evaluation: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "recognition_evaluation.json")
-    recognition_embedding_model_dir: str = str(Path(__file__).resolve().parents[2] / "data" / "models" / "clap-music")
-    recognition_embedding_bundle: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "audio_embedding.npz")
-    recognition_embedding_evaluation: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "audio_embedding_evaluation.json")
+    recommendation_model_path: str = str(
+        Path(__file__).resolve().parents[2] / "artifacts" / "recommender.json"
+    )
+    discovery_cache_path: Path | None = (
+        Path(__file__).resolve().parents[2] / "data" / "discovery.sqlite3"
+    )
+    recognition_local_bundle: str = str(
+        Path(__file__).resolve().parents[2] / "artifacts" / "local_recognition.npz"
+    )
+    recognition_local_evaluation: str = str(
+        Path(__file__).resolve().parents[2] / "artifacts" / "recognition_evaluation.json"
+    )
+    recognition_embedding_model_dir: str = str(
+        Path(__file__).resolve().parents[2] / "data" / "models" / "clap-music"
+    )
+    recognition_embedding_bundle: str = str(
+        Path(__file__).resolve().parents[2] / "artifacts" / "audio_embedding.npz"
+    )
+    recognition_embedding_evaluation: str = str(
+        Path(__file__).resolve().parents[2] / "artifacts" / "audio_embedding_evaluation.json"
+    )
 
     # Music recognition: Chromaprint fpcalc + AcoustID public lookup API.
     acoustid_client_key: str = ""
@@ -54,11 +65,7 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [
-            o.strip()
-            for o in self.cors_origins.split(",")
-            if o.strip()
-        ]
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache(maxsize=1)

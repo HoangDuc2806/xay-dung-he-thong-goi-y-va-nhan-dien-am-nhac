@@ -1,4 +1,5 @@
 """Xác thực Bearer token qua Supabase Auth và tạo context cho API dữ liệu."""
+
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -49,7 +50,9 @@ async def _authenticate(
                 },
             )
     except (httpx.TimeoutException, httpx.RequestError) as exc:
-        raise HTTPException(status_code=503, detail="Không liên lạc được máy chủ xác thực.") from exc
+        raise HTTPException(
+            status_code=503, detail="Không liên lạc được máy chủ xác thực."
+        ) from exc
 
     if response.status_code in (400, 401, 403):
         raise HTTPException(status_code=401, detail="Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")

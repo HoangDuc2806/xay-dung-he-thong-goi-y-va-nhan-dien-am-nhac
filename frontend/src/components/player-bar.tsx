@@ -1,15 +1,7 @@
-
 "use client";
 
 import { useState } from "react";
-import {
-  Music2,
-  Pause,
-  Play,
-  SkipBack,
-  SkipForward,
-  Volume2,
-} from "lucide-react";
+import { Music2, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import { useSpotifyPlayer } from "@/components/spotify-player-provider";
 import { PlaybackQueue } from "./playback-queue";
 
@@ -43,21 +35,14 @@ export function PlayerBar() {
   const btn =
     "rounded-full p-2 text-mist-300 transition hover:bg-ink-700 hover:text-mist-100 disabled:cursor-not-allowed disabled:opacity-40";
 
-  const canControl =
-    authorized && ready && Boolean(currentTrack);
+  const canControl = authorized && ready && Boolean(currentTrack);
 
   // Vị trí tạm thời khi người dùng đang kéo thanh tiến trình.
   const [seekPreview, setSeekPreview] = useState<number | null>(null);
 
-  const maxPosition = Math.max(
-    1,
-    duration || currentTrack?.durationMs || 1
-  );
+  const maxPosition = Math.max(1, duration || currentTrack?.durationMs || 1);
 
-  const displayedPosition = Math.max(
-    0,
-    Math.min(seekPreview ?? position, maxPosition)
-  );
+  const displayedPosition = Math.max(0, Math.min(seekPreview ?? position, maxPosition));
 
   const commitSeek = (value: number) => {
     setSeekPreview(null);
@@ -119,9 +104,7 @@ export function PlayerBar() {
             type="button"
             className={btn}
             disabled={!canControl || !canSkipPrevious}
-            onClick={() =>
-              void previousTrack().catch(() => undefined)
-            }
+            onClick={() => void previousTrack().catch(() => undefined)}
             aria-label="Bài trước"
           >
             <SkipBack size={17} />
@@ -131,21 +114,21 @@ export function PlayerBar() {
             type="button"
             className="grid size-10 place-items-center rounded-full bg-lime-400 text-ink-950 transition hover:scale-105 hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!canControl}
-            onClick={() =>
-              void togglePlayback().catch(() => undefined)
-            }
+            onClick={() => void togglePlayback().catch(() => undefined)}
             aria-label={paused ? "Phát nhạc" : "Tạm dừng"}
           >
-            {paused ? <Play size={17} fill="currentColor" className="ml-0.5" /> : <Pause size={17} fill="currentColor" />}
+            {paused ? (
+              <Play size={17} fill="currentColor" className="ml-0.5" />
+            ) : (
+              <Pause size={17} fill="currentColor" />
+            )}
           </button>
 
           <button
             type="button"
             className={btn}
             disabled={!canControl || !canSkipNext}
-            onClick={() =>
-              void nextTrack().catch(() => undefined)
-            }
+            onClick={() => void nextTrack().catch(() => undefined)}
             aria-label="Bài tiếp theo"
           >
             <SkipForward size={17} />
@@ -153,9 +136,7 @@ export function PlayerBar() {
         </div>
 
         <div className="hidden w-full max-w-md items-center gap-3 text-[9px] text-mist-400 md:flex">
-          <span className="tabular-nums">
-            {formatTime(displayedPosition)}
-          </span>
+          <span className="tabular-nums">{formatTime(displayedPosition)}</span>
 
           <input
             type="range"
@@ -189,20 +170,13 @@ export function PlayerBar() {
           <button
             type="button"
             disabled={!configured}
-            onClick={() =>
-              connectSpotify(
-                window.location.pathname + window.location.search
-              )
-            }
+            onClick={() => connectSpotify(window.location.pathname + window.location.search)}
             className="whitespace-nowrap rounded-full bg-lime-400 px-3 py-2 text-xs font-semibold text-ink-950 hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Kết nối Spotify
           </button>
         ) : (
-          <label
-            className="hidden items-center gap-2 text-mist-300 md:flex"
-            aria-label="Âm lượng"
-          >
+          <label className="hidden items-center gap-2 text-mist-300 md:flex" aria-label="Âm lượng">
             <Volume2 size={16} />
 
             <input
@@ -212,9 +186,7 @@ export function PlayerBar() {
               max="1"
               step="0.05"
               value={volume}
-              onChange={(event) =>
-                setVolume(Number(event.target.value))
-              }
+              onChange={(event) => setVolume(Number(event.target.value))}
               className="h-1 w-24 accent-lime-400"
             />
           </label>

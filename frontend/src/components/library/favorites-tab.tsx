@@ -5,7 +5,13 @@ import { Heart, Trash2 } from "lucide-react";
 import { errorMessage, removeFavorite } from "@/lib/library-api";
 import { libraryKeys, useFavorites } from "@/lib/library-hooks";
 import { usePlayTrack } from "@/lib/use-play-track";
-import { EmptyBox, ErrorBox, LoadingBox, panelClass, TrackRow } from "@/components/library/track-row";
+import {
+  EmptyBox,
+  ErrorBox,
+  LoadingBox,
+  panelClass,
+  TrackRow,
+} from "@/components/library/track-row";
 
 export function FavoritesTab() {
   const queryClient = useQueryClient();
@@ -26,16 +32,33 @@ export function FavoritesTab() {
         {query.data && <span className="text-sm font-normal text-mist-300">({items.length})</span>}
       </h2>
       <p className="mb-4 text-sm text-mist-300">
-        Chỉ lưu thông tin bài hát (tên, nghệ sĩ, ảnh bìa, liên kết). Website không sao chép âm thanh Spotify.
+        Chỉ lưu thông tin bài hát (tên, nghệ sĩ, ảnh bìa, liên kết). Website không sao chép âm thanh
+        Spotify.
       </p>
 
-      {playError && <div className="mb-3"><ErrorBox message={playError} /></div>}
-      {remove.isError && <div className="mb-3"><ErrorBox message={errorMessage(remove.error, "Không bỏ yêu thích được.")} /></div>}
+      {playError && (
+        <div className="mb-3">
+          <ErrorBox message={playError} />
+        </div>
+      )}
+      {remove.isError && (
+        <div className="mb-3">
+          <ErrorBox message={errorMessage(remove.error, "Không bỏ yêu thích được.")} />
+        </div>
+      )}
 
       {query.isLoading && <LoadingBox text="Đang tải bài hát yêu thích…" />}
-      {query.isError && <ErrorBox message={errorMessage(query.error, "Không tải được danh sách yêu thích.")} onRetry={() => void query.refetch()} />}
+      {query.isError && (
+        <ErrorBox
+          message={errorMessage(query.error, "Không tải được danh sách yêu thích.")}
+          onRetry={() => void query.refetch()}
+        />
+      )}
       {query.isSuccess && items.length === 0 && (
-        <EmptyBox title="Chưa có bài hát yêu thích" hint="Bấm biểu tượng trái tim trên thẻ bài hát ở Trang chủ hoặc Tìm kiếm để lưu vào đây." />
+        <EmptyBox
+          title="Chưa có bài hát yêu thích"
+          hint="Bấm biểu tượng trái tim trên thẻ bài hát ở Trang chủ hoặc Tìm kiếm để lưu vào đây."
+        />
       )}
 
       <ul className="space-y-2">

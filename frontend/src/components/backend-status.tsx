@@ -14,7 +14,10 @@ export function BackendStatus() {
       .then(() => setState({ kind: "ok" }))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        setState({ kind: "error", message: e instanceof ApiError ? e.message : "Lỗi không xác định." });
+        setState({
+          kind: "error",
+          message: e instanceof ApiError ? e.message : "Lỗi không xác định.",
+        });
       });
     return () => ctrl.abort();
   }, []);
@@ -29,7 +32,10 @@ export function BackendStatus() {
         : `${state.message} Hãy chạy backend ở cổng 8000.`;
 
   return (
-    <p role="status" className="inline-flex items-center gap-2 rounded-full bg-ink-800 px-3 py-1 text-sm">
+    <p
+      role="status"
+      className="inline-flex items-center gap-2 rounded-full bg-ink-800 px-3 py-1 text-sm"
+    >
       <span className={`size-2 rounded-full ${dot}`} aria-hidden /> {text}
     </p>
   );

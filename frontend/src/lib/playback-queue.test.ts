@@ -15,7 +15,8 @@ it("queues on the web device without replacing the playing track", async () => {
 });
 
 it("preserves Spotify queue order and repeated tracks", async () => {
-  const a = { uri: "one", name: "First" }, b = { uri: "two", name: "Second" };
+  const a = { uri: "one", name: "First" },
+    b = { uri: "two", name: "Second" };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ queue: [a, null, b, a] })));
   expect(await readPlaybackQueue("test", new AbortController().signal)).toEqual([a, b, a]);
 });

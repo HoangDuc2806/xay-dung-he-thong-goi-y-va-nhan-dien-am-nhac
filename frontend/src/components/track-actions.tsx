@@ -9,7 +9,12 @@ import { Heart, ListPlus, ListEnd, LoaderCircle } from "lucide-react";
 import { useSpotifyPlayer } from "@/components/spotify-player-provider";
 import type { SpotifyTrack } from "@/lib/api";
 import { useAuth } from "@/components/providers";
-import { addPlaylistTrack, errorMessage, favoriteKey, type PlaylistSummary } from "@/lib/library-api";
+import {
+  addPlaylistTrack,
+  errorMessage,
+  favoriteKey,
+  type PlaylistSummary,
+} from "@/lib/library-api";
 import { libraryKeys, useFavorites, usePlaylists, useToggleFavorite } from "@/lib/library-hooks";
 
 type Notice = { kind: "ok" | "error"; text: string };
@@ -34,7 +39,13 @@ function Toast({ notice }: { notice: Notice }) {
   );
 }
 
-function FavoriteButton({ track, notify }: { track: SpotifyTrack; notify: (notice: Notice) => void }) {
+function FavoriteButton({
+  track,
+  notify,
+}: {
+  track: SpotifyTrack;
+  notify: (notice: Notice) => void;
+}) {
   const router = useRouter();
   const { user } = useAuth();
   const { byKey, query } = useFavorites();
@@ -59,8 +70,13 @@ function FavoriteButton({ track, notify }: { track: SpotifyTrack; notify: (notic
     toggle.mutate(
       { track, existingId: existing && !existing.id.startsWith("pending-") ? existing.id : null },
       {
-        onSuccess: (result) => notify({ kind: "ok", text: result.added ? "Đã thêm vào yêu thích." : "Đã bỏ khỏi yêu thích." }),
-        onError: (error) => notify({ kind: "error", text: errorMessage(error, "Không cập nhật được yêu thích.") }),
+        onSuccess: (result) =>
+          notify({
+            kind: "ok",
+            text: result.added ? "Đã thêm vào yêu thích." : "Đã bỏ khỏi yêu thích.",
+          }),
+        onError: (error) =>
+          notify({ kind: "error", text: errorMessage(error, "Không cập nhật được yêu thích.") }),
       },
     );
   }
@@ -83,25 +99,37 @@ function FavoriteButton({ track, notify }: { track: SpotifyTrack; notify: (notic
 const MENU_WIDTH = 256;
 const MENU_MAX_HEIGHT = 280;
 
-function AddToPlaylistButton({ track, notify }: { track: SpotifyTrack; notify: (notice: Notice) => void }) {
+function AddToPlaylistButton({
+  track,
+  notify,
+}: {
+  track: SpotifyTrack;
+  notify: (notice: Notice) => void;
+}) {
   const router = useRouter();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<{ left: number; top?: number; bottom?: number }>({ left: 8 });
+  const [position, setPosition] = useState<{ left: number; top?: number; bottom?: number }>({
+    left: 8,
+  });
   const playlists = usePlaylists(open);
 
   const add = useMutation({
-    mutationFn: (playlist: PlaylistSummary) => addPlaylistTrack(playlist.id, track, playlist.track_count ?? 0),
+    mutationFn: (playlist: PlaylistSummary) =>
+      addPlaylistTrack(playlist.id, track, playlist.track_count ?? 0),
     onSuccess: (_row, playlist) => {
       void queryClient.invalidateQueries({ queryKey: libraryKeys.playlists(user?.id) });
-      void queryClient.invalidateQueries({ queryKey: libraryKeys.playlistTracks(user?.id, playlist.id) });
+      void queryClient.invalidateQueries({
+        queryKey: libraryKeys.playlistTracks(user?.id, playlist.id),
+      });
       notify({ kind: "ok", text: `Đã thêm vào playlist “${playlist.name}”.` });
       setOpen(false);
     },
-    onError: (error) => notify({ kind: "error", text: errorMessage(error, "Không thêm được vào playlist.") }),
+    onError: (error) =>
+      notify({ kind: "error", text: errorMessage(error, "Không thêm được vào playlist.") }),
   });
 
   useEffect(() => {
@@ -141,7 +169,10 @@ function AddToPlaylistButton({ track, notify }: { track: SpotifyTrack; notify: (
     }
     const rect = buttonRef.current?.getBoundingClientRect();
     if (rect) {
-      const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
+      const left = Math.max(
+        8,
+        Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8),
+      );
       const roomBelow = window.innerHeight - rect.bottom;
       setPosition(
         roomBelow >= MENU_MAX_HEIGHT + 96
@@ -208,7 +239,9 @@ function AddToPlaylistButton({ track, notify }: { track: SpotifyTrack; notify: (
                 {add.isPending && add.variables?.id === playlist.id ? (
                   <LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden />
                 ) : (
-                  <span className="shrink-0 text-xs text-mist-400">{playlist.track_count ?? 0} bài</span>
+                  <span className="shrink-0 text-xs text-mist-400">
+                    {playlist.track_count ?? 0} bài
+                  </span>
                 )}
               </button>
             ))}
@@ -220,7 +253,13 @@ function AddToPlaylistButton({ track, notify }: { track: SpotifyTrack; notify: (
 }
 
 /** Nút Yêu thích + Thêm vào playlist cho một thẻ bài hát Spotify. */
-export function TrackActions({ track, queueOnly = false }: { track: SpotifyTrack; queueOnly?: boolean }) {
+export function TrackActions({
+  track,
+  queueOnly = false,
+}: {
+  track: SpotifyTrack;
+  queueOnly?: boolean;
+}) {
   const { enqueue } = useSpotifyPlayer();
   const [adding, setAdding] = useState(false);
   async function queueTrack() {
@@ -254,12 +293,17 @@ export function TrackActions({ track, queueOnly = false }: { track: SpotifyTrack
     <>
       {!queueOnly && <FavoriteButton track={track} notify={notify} />}
       {!queueOnly && <AddToPlaylistButton track={track} notify={notify} />}
-      <button type="button" className={iconButton} disabled={adding} title="Thêm vào danh sách chờ"
-        aria-label={`Thêm ${track.name} vào danh sách chờ`} onClick={() => void queueTrack()}>
+      <button
+        type="button"
+        className={iconButton}
+        disabled={adding}
+        title="Thêm vào danh sách chờ"
+        aria-label={`Thêm ${track.name} vào danh sách chờ`}
+        onClick={() => void queueTrack()}
+      >
         {adding ? <LoaderCircle size={16} className="animate-spin" /> : <ListEnd size={16} />}
       </button>
       {notice && <Toast notice={notice} />}
     </>
   );
 }
-

@@ -11,7 +11,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
-from app.routers import health, account, profile, favorites, playlists, playlist_tracks, playlist_items, history, identify, spotify, recommendations
+from app.routers import (
+    health,
+    account,
+    profile,
+    favorites,
+    playlists,
+    playlist_tracks,
+    playlist_items,
+    history,
+    identify,
+    spotify,
+    recommendations,
+)
 
 
 def create_app() -> FastAPI:

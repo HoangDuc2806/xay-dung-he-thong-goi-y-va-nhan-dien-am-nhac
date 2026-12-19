@@ -4,6 +4,7 @@ Lưu ý: các test này kiểm tra logic backend (lọc theo user, chống trùn
 DB giả lập trong bộ nhớ. Chúng KHÔNG chứng minh RLS của Supabase thật; RLS cần kiểm tra
 riêng trên dự án Supabase (xem README/báo cáo).
 """
+
 from datetime import datetime, timedelta, timezone
 from itertools import count
 from uuid import UUID, uuid4
@@ -50,7 +51,7 @@ class InMemorySupabase:
             for r in rows:
                 n = sum(1 for t in self._rows("playlist_tracks") if t["playlist_id"] == r["id"])
                 r["playlist_tracks"] = [{"count": n}]
-        rows = rows[offset or 0:]
+        rows = rows[offset or 0 :]
         return rows[:limit] if limit is not None else rows
 
     async def insert(self, table, payload, *, select, prefer="return=representation", params=None):
@@ -59,8 +60,15 @@ class InMemorySupabase:
         if uniq and any(all(r.get(k) == payload.get(k) for k in uniq) for r in self._rows(table)):
             return []  # ignore-duplicates
         now = datetime.now(timezone.utc).isoformat()
-        row = {"id": str(uuid4()), "created_at": now, "updated_at": now, "played_at": now,
-               "description": "", "listened_seconds": 0, **payload}
+        row = {
+            "id": str(uuid4()),
+            "created_at": now,
+            "updated_at": now,
+            "played_at": now,
+            "description": "",
+            "listened_seconds": 0,
+            **payload,
+        }
         self._rows(table).append(row)
         return [dict(row)]
 
@@ -171,9 +179,9 @@ def test_favorites_are_isolated_between_users():
     a, b = client_for(USER_A, db), client_for(USER_B, db)
     fav_id = a.post("/api/favorites", json=TRACK).json()["id"]
 
-    assert b.get("/api/favorites").json() == []          # B không thấy dữ liệu của A
+    assert b.get("/api/favorites").json() == []  # B không thấy dữ liệu của A
     assert b.delete(f"/api/favorites/{fav_id}").status_code == 404  # B không xóa được
-    assert len(a.get("/api/favorites").json()) == 1       # dữ liệu của A còn nguyên
+    assert len(a.get("/api/favorites").json()) == 1  # dữ liệu của A còn nguyên
 
     # Cùng bài hát: mỗi người có bản ghi riêng
     assert b.post("/api/favorites", json=TRACK).status_code == 201
@@ -183,8 +191,14 @@ def test_favorites_are_isolated_between_users():
 def test_favorite_rejects_client_supplied_user_id_and_bad_urls():
     api = client_for(USER_A, InMemorySupabase())
     assert api.post("/api/favorites", json={**TRACK, "user_id": str(USER_B)}).status_code == 422
-    assert api.post("/api/favorites", json={**TRACK, "spotify_url": "javascript:alert(1)"}).status_code == 422
-    assert api.post("/api/favorites", json={**TRACK, "cover_url": "http://insecure/x.jpg"}).status_code == 422
+    assert (
+        api.post("/api/favorites", json={**TRACK, "spotify_url": "javascript:alert(1)"}).status_code
+        == 422
+    )
+    assert (
+        api.post("/api/favorites", json={**TRACK, "cover_url": "http://insecure/x.jpg"}).status_code
+        == 422
+    )
     assert api.post("/api/favorites", json={**TRACK, "provider": "youtube"}).status_code == 422
 
 
@@ -238,7 +252,9 @@ def test_history_different_tracks_are_both_recorded():
     db = InMemorySupabase()
     api = client_for(USER_A, db)
     assert api.post("/api/listening-history", json=TRACK).status_code == 201
-    assert api.post("/api/listening-history", json={**TRACK, "track_id": "other"}).status_code == 201
+    assert (
+        api.post("/api/listening-history", json={**TRACK, "track_id": "other"}).status_code == 201
+    )
 
 
 def test_history_same_track_other_user_is_not_deduped():
@@ -272,8 +288,14 @@ def test_history_clear_only_affects_current_user():
 
 def test_history_validation():
     api = client_for(USER_A, InMemorySupabase())
-    assert api.post("/api/listening-history", json={**TRACK, "listened_seconds": -1}).status_code == 422
-    assert api.post("/api/listening-history", json={**TRACK, "user_id": str(USER_B)}).status_code == 422
+    assert (
+        api.post("/api/listening-history", json={**TRACK, "listened_seconds": -1}).status_code
+        == 422
+    )
+    assert (
+        api.post("/api/listening-history", json={**TRACK, "user_id": str(USER_B)}).status_code
+        == 422
+    )
     assert api.post("/api/listening-history", json={**TRACK, "track_id": "  "}).status_code == 422
 
 
@@ -327,7 +349,10 @@ def test_playlist_cannot_be_read_or_modified_by_other_user():
 
     assert b.get("/api/playlists").json() == []
     assert b.get(f"/api/playlists/{pid}/tracks").status_code == 404
-    assert b.post(f"/api/playlists/{pid}/tracks", json={**PL_TRACK, "track_id": "evil"}).status_code == 404
+    assert (
+        b.post(f"/api/playlists/{pid}/tracks", json={**PL_TRACK, "track_id": "evil"}).status_code
+        == 404
+    )
     assert b.delete(f"/api/playlists/{pid}/tracks/{track_row}").status_code == 404
     assert b.patch(f"/api/playlists/{pid}", json={"name": "hack"}).status_code == 404
     assert b.delete(f"/api/playlists/{pid}").status_code == 404
@@ -352,7 +377,9 @@ def test_playlist_track_rejects_non_https_urls():
     db = InMemorySupabase()
     api = client_for(USER_A, db)
     pid = make_playlist(api)
-    bad = api.post(f"/api/playlists/{pid}/tracks", json={**PL_TRACK, "spotify_url": "javascript:alert(1)"})
+    bad = api.post(
+        f"/api/playlists/{pid}/tracks", json={**PL_TRACK, "spotify_url": "javascript:alert(1)"}
+    )
     assert bad.status_code == 422
     assert api.get(f"/api/playlists/{pid}/tracks").json() == []  # không có gì được lưu
 
@@ -388,7 +415,11 @@ def test_rest_client_sends_limit_offset_and_order(monkeypatch):
     client = SupabaseRestClient(
         Settings(supabase_url="https://example.supabase.co", supabase_publishable_key="k"), "tok"
     )
-    asyncio.run(client.select("favorites", select="id", order="created_at.desc,id.desc", limit=100, offset=200))
+    asyncio.run(
+        client.select(
+            "favorites", select="id", order="created_at.desc,id.desc", limit=100, offset=200
+        )
+    )
     assert seen["params"]["limit"] == "100"
     assert seen["params"]["offset"] == "200"
     assert seen["params"]["order"] == "created_at.desc,id.desc"

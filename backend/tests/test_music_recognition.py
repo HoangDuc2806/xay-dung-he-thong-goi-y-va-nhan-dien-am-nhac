@@ -17,28 +17,43 @@ def make_app(settings: Settings | None = None):
         user=AuthenticatedUser(id=USER_ID, email="member@example.com"),
         access_token="user-access-token",
     )
-    app.dependency_overrides[get_settings] = lambda: settings or Settings(_env_file=None,
-        supabase_url="https://example.supabase.co",
-        supabase_publishable_key="publishable-key",
-        acoustid_client_key="test-acoustid-key",
+    app.dependency_overrides[get_settings] = lambda: (
+        settings
+        or Settings(
+            _env_file=None,
+            supabase_url="https://example.supabase.co",
+            supabase_publishable_key="publishable-key",
+            acoustid_client_key="test-acoustid-key",
+        )
     )
+
     class FakeDB:
-        async def select(self,*args,**kwargs): return []
-        async def request(self,*args,**kwargs): return []
-        async def insert(self,*args,**kwargs): return [{"id":"test"}]
+        async def select(self, *args, **kwargs):
+            return []
+
+        async def request(self, *args, **kwargs):
+            return []
+
+        async def insert(self, *args, **kwargs):
+            return [{"id": "test"}]
+
     app.dependency_overrides[get_user_supabase] = FakeDB
     return app
-
-
 
 
 @pytest.fixture(autouse=True)
 def fake_decoder_for_api_mocks(monkeypatch):
     from app.routers import identify
-    async def fake_decode(*args, **kwargs): return 18
-    async def fake_fallback(*args, **kwargs): return []
+
+    async def fake_decode(*args, **kwargs):
+        return 18
+
+    async def fake_fallback(*args, **kwargs):
+        return []
+
     monkeypatch.setattr(identify, "decode_audio_async", fake_decode)
     monkeypatch.setattr(identify, "_fallback_match", fake_fallback)
+
 
 def test_identify_requires_authentication():
     client = TestClient(create_app())
@@ -61,16 +76,22 @@ def test_identify_returns_music_metadata(monkeypatch):
         assert duration == 18
         return {
             "status": "ok",
-            "results": [{
-                "id": "acoustid-track-id",
-                "score": 0.94,
-                "recordings": [{
-                    "id": "musicbrainz-recording-id",
-                    "title": "Bài hát thử nghiệm",
-                    "artists": [{"name": "Nghệ sĩ thử nghiệm"}],
-                    "releasegroups": [{"title": "Album thử nghiệm", "firstreleasedate": "2021-06-10"}],
-                }],
-            }],
+            "results": [
+                {
+                    "id": "acoustid-track-id",
+                    "score": 0.94,
+                    "recordings": [
+                        {
+                            "id": "musicbrainz-recording-id",
+                            "title": "Bài hát thử nghiệm",
+                            "artists": [{"name": "Nghệ sĩ thử nghiệm"}],
+                            "releasegroups": [
+                                {"title": "Album thử nghiệm", "firstreleasedate": "2021-06-10"}
+                            ],
+                        }
+                    ],
+                }
+            ],
         }
 
     monkeypatch.setattr(identify, "generate_fingerprint", fake_fingerprint)
@@ -94,19 +115,22 @@ def test_identify_returns_music_metadata(monkeypatch):
 
 def test_identify_fallback_without_acoustid_key(monkeypatch):
     from app.routers import identify
+
     async def should_not_call_acoustid(*args, **kwargs):
         raise AssertionError("AcoustID not configured")
+
     monkeypatch.setattr(identify, "lookup_acoustid", should_not_call_acoustid)
-    settings = Settings(_env_file=None,
+    settings = Settings(
+        _env_file=None,
         supabase_url="https://example.supabase.co",
         supabase_publishable_key="publishable-key",
         acoustid_client_key="",
     )
-    response=TestClient(make_app(settings)).post(
-        "/api/identify", files={"file":("sample.wav",b"fake audio","audio/wav")}
+    response = TestClient(make_app(settings)).post(
+        "/api/identify", files={"file": ("sample.wav", b"fake audio", "audio/wav")}
     )
     assert response.status_code == 200
-    assert response.json()["status"]=="not_found"
+    assert response.json()["status"] == "not_found"
 
 
 def test_identify_rejects_unsupported_file_type():
@@ -125,7 +149,8 @@ def test_identify_rejects_file_over_configured_size_limit(monkeypatch):
         raise AssertionError("fingerprinting should not run for oversized uploads")
 
     monkeypatch.setattr(identify, "generate_fingerprint", should_not_run)
-    settings = Settings(_env_file=None,
+    settings = Settings(
+        _env_file=None,
         supabase_url="https://example.supabase.co",
         supabase_publishable_key="publishable-key",
         acoustid_client_key="test-acoustid-key",
@@ -148,7 +173,9 @@ def test_identify_rejects_audio_that_is_too_short(monkeypatch):
     async def should_not_lookup(*args, **kwargs):
         raise AssertionError("AcoustID should not be queried for clips that are too short")
 
-    async def short_decode(*args, **kwargs): return 3
+    async def short_decode(*args, **kwargs):
+        return 3
+
     monkeypatch.setattr(identify, "decode_audio_async", short_decode)
     monkeypatch.setattr(identify, "generate_fingerprint", fake_fingerprint)
     monkeypatch.setattr(identify, "lookup_acoustid", should_not_lookup)

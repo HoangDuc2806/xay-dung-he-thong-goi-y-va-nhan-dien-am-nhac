@@ -8,6 +8,7 @@ from app.core.config import get_settings
 config = context.config
 target_metadata = Base.metadata
 
+
 def run_migrations_online() -> None:
     url = os.environ.get("DATABASE_URL") or get_settings().database_url
     if not url:
@@ -15,10 +16,13 @@ def run_migrations_online() -> None:
     engine = create_engine(url, poolclass=pool.NullPool)
     try:
         with engine.connect() as connection:
-            context.configure(connection=connection, target_metadata=target_metadata, include_schemas=True)
+            context.configure(
+                connection=connection, target_metadata=target_metadata, include_schemas=True
+            )
             with context.begin_transaction():
                 context.run_migrations()
     finally:
         engine.dispose()
+
 
 run_migrations_online()

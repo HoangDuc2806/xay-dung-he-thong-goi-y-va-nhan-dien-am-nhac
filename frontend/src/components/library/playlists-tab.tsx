@@ -18,10 +18,20 @@ import {
 import { libraryKeys, usePlaylists } from "@/lib/library-hooks";
 import { useAuth } from "@/components/providers";
 import { usePlayTrack } from "@/lib/use-play-track";
-import { EmptyBox, ErrorBox, LoadingBox, panelClass, TrackRow } from "@/components/library/track-row";
+import {
+  EmptyBox,
+  ErrorBox,
+  LoadingBox,
+  panelClass,
+  TrackRow,
+} from "@/components/library/track-row";
 
 const nameSchema = z.object({
-  name: z.string().trim().min(1, "Tên playlist không được để trống.").max(100, "Tên playlist tối đa 100 ký tự."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Tên playlist không được để trống.")
+    .max(100, "Tên playlist tối đa 100 ký tự."),
 });
 type NameFields = z.infer<typeof nameSchema>;
 
@@ -35,9 +45,15 @@ export function PlaylistsTab() {
   const playlists = usePlaylists();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const refreshPlaylists = () => queryClient.invalidateQueries({ queryKey: libraryKeys.playlists(uid) });
+  const refreshPlaylists = () =>
+    queryClient.invalidateQueries({ queryKey: libraryKeys.playlists(uid) });
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<NameFields>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<NameFields>({
     resolver: zodResolver(nameSchema),
   });
   const create = useMutation({
@@ -68,14 +84,35 @@ export function PlaylistsTab() {
           <Plus size={20} className="text-lime-400" aria-hidden /> Tạo playlist
         </h2>
         <p className="mb-5 mt-2 text-sm text-mist-300">
-          Sau khi tạo, dùng nút “Thêm vào playlist” trên thẻ bài hát ở Trang chủ hoặc Tìm kiếm để thêm nhạc.
+          Sau khi tạo, dùng nút “Thêm vào playlist” trên thẻ bài hát ở Trang chủ hoặc Tìm kiếm để
+          thêm nhạc.
         </p>
         <form onSubmit={handleSubmit((values) => create.mutate(values))} className="space-y-3">
-          <label htmlFor="playlist-name" className="text-sm font-medium">Tên playlist</label>
-          <input id="playlist-name" placeholder="Ví dụ: Nhạc khi học bài" maxLength={100} {...register("name")} className={inputClass} />
-          {errors.name && <p role="alert" className="text-sm text-red-300">{errors.name.message}</p>}
-          {create.isError && <p role="alert" className="text-sm text-red-300">{errorMessage(create.error, "Không tạo được playlist.")}</p>}
-          <button type="submit" disabled={create.isPending} className="rounded-xl bg-lime-400 px-5 py-2.5 text-sm font-semibold text-ink-950 disabled:opacity-60">
+          <label htmlFor="playlist-name" className="text-sm font-medium">
+            Tên playlist
+          </label>
+          <input
+            id="playlist-name"
+            placeholder="Ví dụ: Nhạc khi học bài"
+            maxLength={100}
+            {...register("name")}
+            className={inputClass}
+          />
+          {errors.name && (
+            <p role="alert" className="text-sm text-red-300">
+              {errors.name.message}
+            </p>
+          )}
+          {create.isError && (
+            <p role="alert" className="text-sm text-red-300">
+              {errorMessage(create.error, "Không tạo được playlist.")}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={create.isPending}
+            className="rounded-xl bg-lime-400 px-5 py-2.5 text-sm font-semibold text-ink-950 disabled:opacity-60"
+          >
             {create.isPending ? "Đang tạo…" : "Tạo playlist"}
           </button>
         </form>
@@ -86,9 +123,17 @@ export function PlaylistsTab() {
           <ListMusic size={20} className="text-lime-400" aria-hidden /> Playlist của bạn
         </h2>
         {playlists.isLoading && <LoadingBox text="Đang tải playlist…" />}
-        {playlists.isError && <ErrorBox message={errorMessage(playlists.error, "Không tải được playlist.")} onRetry={() => void playlists.refetch()} />}
+        {playlists.isError && (
+          <ErrorBox
+            message={errorMessage(playlists.error, "Không tải được playlist.")}
+            onRetry={() => void playlists.refetch()}
+          />
+        )}
         {playlists.isSuccess && playlists.data.length === 0 && (
-          <EmptyBox title="Bạn chưa tạo playlist nào" hint="Nhập tên ở bên trái để tạo playlist đầu tiên." />
+          <EmptyBox
+            title="Bạn chưa tạo playlist nào"
+            hint="Nhập tên ở bên trái để tạo playlist đầu tiên."
+          />
         )}
         <ul className="space-y-3">
           {playlists.data?.map((item) => (
@@ -99,11 +144,14 @@ export function PlaylistsTab() {
                 aria-label={`Mở playlist ${item.name}`}
                 className="flex w-full items-center gap-3 rounded-xl border border-ink-700 bg-ink-950 p-4 text-left hover:border-lime-500"
               >
-                <span className="rounded-lg bg-ink-800 p-3 text-lime-400"><Disc3 size={22} aria-hidden /></span>
+                <span className="rounded-lg bg-ink-800 p-3 text-lime-400">
+                  <Disc3 size={22} aria-hidden />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{item.name}</span>
                   <span className="block text-xs text-mist-300">
-                    {item.track_count ?? 0} bài hát · Tạo {new Date(item.created_at).toLocaleDateString("vi-VN")}
+                    {item.track_count ?? 0} bài hát · Tạo{" "}
+                    {new Date(item.created_at).toLocaleDateString("vi-VN")}
                   </span>
                 </span>
               </button>
@@ -168,7 +216,11 @@ function PlaylistDetail({
   if (listLoaded && !playlist && !removePlaylist.isSuccess) {
     return (
       <section className={panelClass}>
-        <button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-2 text-sm text-mist-300 hover:text-lime-400">
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-4 inline-flex items-center gap-2 text-sm text-mist-300 hover:text-lime-400"
+        >
           <ArrowLeft size={16} aria-hidden /> Quay lại danh sách
         </button>
         <ErrorBox message="Playlist này không còn tồn tại." />
@@ -187,7 +239,10 @@ function PlaylistDetail({
   }
 
   function onDelete() {
-    if (!window.confirm("Xóa playlist này? Các bài hát trong playlist cũng sẽ bị xóa khỏi playlist.")) return;
+    if (
+      !window.confirm("Xóa playlist này? Các bài hát trong playlist cũng sẽ bị xóa khỏi playlist.")
+    )
+      return;
     removePlaylist.mutate();
   }
 
@@ -196,7 +251,11 @@ function PlaylistDetail({
 
   return (
     <section className={panelClass} aria-labelledby="playlist-detail-title">
-      <button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-2 text-sm text-mist-300 hover:text-lime-400">
+      <button
+        type="button"
+        onClick={onBack}
+        className="mb-4 inline-flex items-center gap-2 text-sm text-mist-300 hover:text-lime-400"
+      >
         <ArrowLeft size={16} aria-hidden /> Quay lại danh sách
       </button>
 
@@ -212,36 +271,89 @@ function PlaylistDetail({
                 onKeyDown={(event) => event.key === "Enter" && submitRename()}
                 className="min-w-0 flex-1 rounded-lg bg-ink-800 px-3 py-2 text-sm"
               />
-              <button type="button" disabled={rename.isPending} onClick={submitRename} className="rounded-lg bg-lime-400 px-3 py-2 text-xs font-bold text-ink-950 disabled:opacity-60">Lưu</button>
-              <button type="button" onClick={() => { setEditing(false); setNameError(""); }} aria-label="Hủy đổi tên" className="rounded-lg p-2 hover:bg-ink-800"><X size={16} aria-hidden /></button>
+              <button
+                type="button"
+                disabled={rename.isPending}
+                onClick={submitRename}
+                className="rounded-lg bg-lime-400 px-3 py-2 text-xs font-bold text-ink-950 disabled:opacity-60"
+              >
+                Lưu
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(false);
+                  setNameError("");
+                }}
+                aria-label="Hủy đổi tên"
+                className="rounded-lg p-2 hover:bg-ink-800"
+              >
+                <X size={16} aria-hidden />
+              </button>
             </div>
-            {nameError && <p role="alert" className="mt-2 text-sm text-red-300">{nameError}</p>}
+            {nameError && (
+              <p role="alert" className="mt-2 text-sm text-red-300">
+                {nameError}
+              </p>
+            )}
           </div>
         ) : (
           <div className="min-w-0">
-            <h2 id="playlist-detail-title" className="truncate text-2xl font-bold">{playlist?.name ?? "Playlist"}</h2>
-            <p className="text-sm text-mist-300">{tracks.isSuccess ? items.length : (playlist?.track_count ?? 0)} bài hát</p>
+            <h2 id="playlist-detail-title" className="truncate text-2xl font-bold">
+              {playlist?.name ?? "Playlist"}
+            </h2>
+            <p className="text-sm text-mist-300">
+              {tracks.isSuccess ? items.length : (playlist?.track_count ?? 0)} bài hát
+            </p>
           </div>
         )}
         {!editing && (
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setName(playlist?.name ?? ""); setEditing(true); }} className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-2 text-sm hover:border-lime-500">
+            <button
+              type="button"
+              onClick={() => {
+                setName(playlist?.name ?? "");
+                setEditing(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-3 py-2 text-sm hover:border-lime-500"
+            >
               <PencilLine size={15} aria-hidden /> Đổi tên
             </button>
-            <button type="button" disabled={removePlaylist.isPending} onClick={onDelete} className="inline-flex items-center gap-2 rounded-lg border border-red-800/70 px-3 py-2 text-sm text-red-300 hover:bg-red-950/30 disabled:opacity-50">
+            <button
+              type="button"
+              disabled={removePlaylist.isPending}
+              onClick={onDelete}
+              className="inline-flex items-center gap-2 rounded-lg border border-red-800/70 px-3 py-2 text-sm text-red-300 hover:bg-red-950/30 disabled:opacity-50"
+            >
               <Trash2 size={15} aria-hidden /> Xóa playlist
             </button>
           </div>
         )}
       </div>
 
-      {playError && <div className="mb-3"><ErrorBox message={playError} /></div>}
-      {mutationError && <div className="mb-3"><ErrorBox message={errorMessage(mutationError, "Không cập nhật được playlist.")} /></div>}
+      {playError && (
+        <div className="mb-3">
+          <ErrorBox message={playError} />
+        </div>
+      )}
+      {mutationError && (
+        <div className="mb-3">
+          <ErrorBox message={errorMessage(mutationError, "Không cập nhật được playlist.")} />
+        </div>
+      )}
 
       {tracks.isLoading && <LoadingBox text="Đang tải bài hát trong playlist…" />}
-      {tracks.isError && <ErrorBox message={errorMessage(tracks.error, "Không tải được bài hát trong playlist.")} onRetry={() => void tracks.refetch()} />}
+      {tracks.isError && (
+        <ErrorBox
+          message={errorMessage(tracks.error, "Không tải được bài hát trong playlist.")}
+          onRetry={() => void tracks.refetch()}
+        />
+      )}
       {tracks.isSuccess && items.length === 0 && (
-        <EmptyBox title="Playlist đang trống" hint="Dùng nút “Thêm vào playlist” trên thẻ bài hát ở Trang chủ hoặc Tìm kiếm." />
+        <EmptyBox
+          title="Playlist đang trống"
+          hint="Dùng nút “Thêm vào playlist” trên thẻ bài hát ở Trang chủ hoặc Tìm kiếm."
+        />
       )}
 
       <ul className="space-y-2">

@@ -48,11 +48,15 @@ def benchmark_inputs(manifest, unknown_manifest, *, catalog, reference_limit, pe
         inputs.extend(source_tracks(unknown_manifest, unknown_only=True))
     if len({track["id"] for track, _ in inputs}) != len(inputs):
         raise ValueError("Duplicate track IDs")
-    references = [(track, path) for track, path in inputs if track["role"] == "reference"][:reference_limit]
+    references = [(track, path) for track, path in inputs if track["role"] == "reference"][
+        :reference_limit
+    ]
     unknown = [(track, path) for track, path in inputs if track["role"] != "reference"]
     unknown_roles = {track["role"] for track, _ in unknown}
     if len(references) < 2 or not {"calibration_unknown", "test_unknown"}.issubset(unknown_roles):
-        raise ValueError("Need at least two references and separate unknown calibration/test recordings")
+        raise ValueError(
+            "Need at least two references and separate unknown calibration/test recordings"
+        )
     selected = sample_references(references, per_genre)
     selected_ids = {track["id"] for track, _ in [*selected, *unknown]}
     benchmark = [(track, path) for track, path in inputs if track["id"] in selected_ids]

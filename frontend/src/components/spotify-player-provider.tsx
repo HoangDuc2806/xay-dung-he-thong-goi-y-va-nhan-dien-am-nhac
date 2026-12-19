@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -16,7 +15,12 @@ import type { SpotifyTrack } from "@/lib/api";
 import { playbackUris } from "@/lib/spotify-pages";
 import { addQueuedTrack } from "@/lib/playback-queue";
 import { hasSession, metaFromSdkTrack, recordHistory } from "@/lib/library-api";
-import { emptySession, nextListenStep, spotifyTrackIdFromUri, type ListenSession } from "@/lib/listen-tracker";
+import {
+  emptySession,
+  nextListenStep,
+  spotifyTrackIdFromUri,
+  type ListenSession,
+} from "@/lib/listen-tracker";
 import {
   clearSpotifyAuthorization,
   getValidSpotifyAccessToken,
@@ -61,8 +65,7 @@ type SpotifyPlayerContextValue = {
   setVolume: (value: number) => void;
 };
 
-const SpotifyPlayerContext =
-  createContext<SpotifyPlayerContextValue | null>(null);
+const SpotifyPlayerContext = createContext<SpotifyPlayerContextValue | null>(null);
 
 function loadSpotifySdk() {
   return new Promise<void>((resolve, reject) => {
@@ -72,7 +75,7 @@ function loadSpotifySdk() {
     }
 
     const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://sdk.scdn.co/spotify-player.js"]'
+      'script[src="https://sdk.scdn.co/spotify-player.js"]',
     );
 
     const previousReady = window.onSpotifyWebPlaybackSDKReady;
@@ -85,11 +88,8 @@ function loadSpotifySdk() {
     if (existing) {
       existing.addEventListener(
         "error",
-        () =>
-          reject(
-            new Error("Không tải được Spotify Web Playback SDK.")
-          ),
-        { once: true }
+        () => reject(new Error("Không tải được Spotify Web Playback SDK.")),
+        { once: true },
       );
       return;
     }
@@ -101,17 +101,15 @@ function loadSpotifySdk() {
     script.onerror = () =>
       reject(
         new Error(
-          "Không tải được Spotify Web Playback SDK. Hãy kiểm tra kết nối hoặc tiện ích chặn quảng cáo."
-        )
+          "Không tải được Spotify Web Playback SDK. Hãy kiểm tra kết nối hoặc tiện ích chặn quảng cáo.",
+        ),
       );
 
     document.body.appendChild(script);
   });
 }
 
-function currentTrackFromState(
-  state: SpotifySdkPlaybackState | null
-): CurrentTrack | null {
+function currentTrackFromState(state: SpotifySdkPlaybackState | null): CurrentTrack | null {
   const track = state?.track_window?.current_track;
 
   if (!track) return null;
@@ -128,11 +126,7 @@ function currentTrackFromState(
   };
 }
 
-export function SpotifyPlayerProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function SpotifyPlayerProvider({ children }: { children: ReactNode }) {
   const playerRef = useRef<SpotifySdkPlayer | null>(null);
   const deviceIdRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
@@ -141,8 +135,7 @@ export function SpotifyPlayerProvider({
   const [authChecked, setAuthChecked] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [ready, setReady] = useState(false);
-  const [currentTrack, setCurrentTrack] =
-    useState<CurrentTrack | null>(null);
+  const [currentTrack, setCurrentTrack] = useState<CurrentTrack | null>(null);
   const [paused, setPaused] = useState(true);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -152,9 +145,11 @@ export function SpotifyPlayerProvider({
   const [queueRevision, setQueueRevision] = useState(0);
   const [nativeQueue, setNativeQueue] = useState(false);
   const skipPending = useRef(false);
-  const queueIndex = queue.findIndex(track => track.uri === currentTrack?.uri || track.uri === currentTrack?.originalUri);
+  const queueIndex = queue.findIndex(
+    (track) => track.uri === currentTrack?.uri || track.uri === currentTrack?.originalUri,
+  );
   const extendPlaybackQueue = useCallback((previous: SpotifyTrack[], expanded: SpotifyTrack[]) => {
-    setQueue(current => current === previous ? expanded : current);
+    setQueue((current) => (current === previous ? expanded : current));
   }, []);
 
   // Ghi lịch sử nghe khi Spotify xác nhận bài hát THỰC SỰ đang phát (xem lib/listen-tracker.ts).
@@ -178,10 +173,17 @@ export function SpotifyPlayerProvider({
       void (async () => {
         try {
           if (!(await hasSession())) return; // chưa đăng nhập: không có gì để ghi
-          await recordHistory({ provider: "spotify", track_id: key, ...metaFromSdkTrack(track, key) });
+          await recordHistory({
+            provider: "spotify",
+            track_id: key,
+            ...metaFromSdkTrack(track, key),
+          });
           void queryClient.invalidateQueries({ queryKey: ["history"] });
         } catch (caught) {
-          console.warn("Không ghi được lịch sử nghe:", caught instanceof Error ? caught.message : caught);
+          console.warn(
+            "Không ghi được lịch sử nghe:",
+            caught instanceof Error ? caught.message : caught,
+          );
         }
       })();
     },
@@ -202,9 +204,7 @@ export function SpotifyPlayerProvider({
       }
     } catch {
       setAuthorized(false);
-      setError(
-        "Không kiểm tra được phiên Spotify. Hãy kết nối lại."
-      );
+      setError("Không kiểm tra được phiên Spotify. Hãy kết nối lại.");
     } finally {
       setAuthChecked(true);
     }
@@ -217,16 +217,10 @@ export function SpotifyPlayerProvider({
       void syncAuthorization();
     };
 
-    window.addEventListener(
-      SPOTIFY_AUTH_CHANGED_EVENT,
-      onAuthChanged
-    );
+    window.addEventListener(SPOTIFY_AUTH_CHANGED_EVENT, onAuthChanged);
 
     return () => {
-      window.removeEventListener(
-        SPOTIFY_AUTH_CHANGED_EVENT,
-        onAuthChanged
-      );
+      window.removeEventListener(SPOTIFY_AUTH_CHANGED_EVENT, onAuthChanged);
     };
   }, [syncAuthorization]);
 
@@ -254,38 +248,31 @@ export function SpotifyPlayerProvider({
                   callback(token);
                 } else {
                   setAuthorized(false);
-                  setError(
-                    "Phiên Spotify đã hết hạn. Hãy kết nối lại tài khoản."
-                  );
+                  setError("Phiên Spotify đã hết hạn. Hãy kết nối lại tài khoản.");
                 }
               })
-              .catch(() =>
-                setError("Không làm mới được phiên Spotify.")
-              );
+              .catch(() => setError("Không làm mới được phiên Spotify."));
           },
         });
 
         playerRef.current = player;
 
-        player.addListener(
-          "ready",
-          ({ device_id }: { device_id: string }) => {
-            if (disposed) return;
+        player.addListener("ready", ({ device_id }: { device_id: string }) => {
+          if (disposed) return;
 
-            deviceIdRef.current = device_id;
-            setReady(true);
-            setError("");
+          deviceIdRef.current = device_id;
+          setReady(true);
+          setError("");
 
-            void player?.getCurrentState().then((state) => {
-              if (!disposed && state) {
-                setCurrentTrack(currentTrackFromState(state));
-                setPaused(state.paused);
-                setPosition(state.position);
-                setDuration(state.duration);
-              }
-            });
-          }
-        );
+          void player?.getCurrentState().then((state) => {
+            if (!disposed && state) {
+              setCurrentTrack(currentTrackFromState(state));
+              setPaused(state.paused);
+              setPosition(state.position);
+              setDuration(state.duration);
+            }
+          });
+        });
 
         player.addListener("not_ready", () => {
           if (disposed) return;
@@ -294,73 +281,51 @@ export function SpotifyPlayerProvider({
           setReady(false);
         });
 
-        player.addListener(
-          "player_state_changed",
-          (state: SpotifySdkPlaybackState | null) => {
-            if (disposed) return;
+        player.addListener("player_state_changed", (state: SpotifySdkPlaybackState | null) => {
+          if (disposed) return;
 
-            setCurrentTrack(currentTrackFromState(state));
-            setPaused(state?.paused ?? true);
-            setPosition(state?.position ?? 0);
-            setDuration(state?.duration ?? 0);
-            trackListenRef.current(state);
-          }
-        );
+          setCurrentTrack(currentTrackFromState(state));
+          setPaused(state?.paused ?? true);
+          setPosition(state?.position ?? 0);
+          setDuration(state?.duration ?? 0);
+          trackListenRef.current(state);
+        });
 
-        player.addListener(
-          "initialization_error",
-          ({ message }: { message: string }) => {
-            if (!disposed) {
-              setError(
-                `Spotify Player không khởi tạo được: ${message}`
-              );
-            }
+        player.addListener("initialization_error", ({ message }: { message: string }) => {
+          if (!disposed) {
+            setError(`Spotify Player không khởi tạo được: ${message}`);
           }
-        );
+        });
 
-        player.addListener(
-          "authentication_error",
-          ({ message }: { message: string }) => {
-            if (!disposed) {
-              setError(
-                `Spotify xác thực không thành công: ${message}`
-              );
-            }
+        player.addListener("authentication_error", ({ message }: { message: string }) => {
+          if (!disposed) {
+            setError(`Spotify xác thực không thành công: ${message}`);
           }
-        );
+        });
 
         player.addListener("account_error", () => {
           if (!disposed) {
             setError(
-              "Web Playback SDK cần tài khoản Spotify Premium. Hãy kiểm tra tài khoản đã kết nối."
+              "Web Playback SDK cần tài khoản Spotify Premium. Hãy kiểm tra tài khoản đã kết nối.",
             );
           }
         });
 
-        player.addListener(
-          "playback_error",
-          ({ message }: { message: string }) => {
-            if (!disposed) {
-              setError(
-                `Spotify không phát được bài này: ${message}`
-              );
-            }
+        player.addListener("playback_error", ({ message }: { message: string }) => {
+          if (!disposed) {
+            setError(`Spotify không phát được bài này: ${message}`);
           }
-        );
+        });
 
         const connected = await player.connect();
 
         if (!connected && !disposed) {
-          setError(
-            "Chưa kết nối được trình phát Spotify. Hãy tải lại trang hoặc kết nối lại."
-          );
+          setError("Chưa kết nối được trình phát Spotify. Hãy tải lại trang hoặc kết nối lại.");
         }
       } catch (caught) {
         if (!disposed) {
           setError(
-            caught instanceof Error
-              ? caught.message
-              : "Không khởi tạo được Spotify Player."
+            caught instanceof Error ? caught.message : "Không khởi tạo được Spotify Player.",
           );
         }
       }
@@ -456,27 +421,21 @@ export function SpotifyPlayerProvider({
   const playTrack = useCallback(
     async (track: SpotifyTrack, list?: SpotifyTrack[]) => {
       if (!authorized) {
-        throw new Error(
-          "Hãy bấm Kết nối Spotify trước khi phát nhạc."
-        );
+        throw new Error("Hãy bấm Kết nối Spotify trước khi phát nhạc.");
       }
 
       const player = playerRef.current;
       const deviceId = deviceIdRef.current;
 
       if (!player || !deviceId || !ready) {
-        throw new Error(
-          "Trình phát Spotify đang khởi tạo. Đợi vài giây rồi thử lại."
-        );
+        throw new Error("Trình phát Spotify đang khởi tạo. Đợi vài giây rồi thử lại.");
       }
 
       const token = await getValidSpotifyAccessToken();
 
       if (!token) {
         setAuthorized(false);
-        throw new Error(
-          "Phiên Spotify đã hết hạn. Hãy kết nối lại."
-        );
+        throw new Error("Phiên Spotify đã hết hạn. Hãy kết nối lại.");
       }
 
       setError("");
@@ -499,7 +458,7 @@ export function SpotifyPlayerProvider({
           throw new Error(
             transferResponse.status === 403
               ? "Spotify từ chối quyền điều khiển phát nhạc. Hãy kiểm tra quyền tài khoản và Developer Dashboard."
-              : "Không chuyển được phát nhạc sang trình phát của website."
+              : "Không chuyển được phát nhạc sang trình phát của website.",
           );
         }
       }
@@ -513,31 +472,25 @@ export function SpotifyPlayerProvider({
             uris: playbackUris(track, list),
           }),
           cache: "no-store",
-        }
+        },
       );
 
       if (!playResponse.ok && playResponse.status !== 204) {
         if (playResponse.status === 401) {
-          throw new Error(
-            "Phiên Spotify đã hết hạn. Hãy kết nối lại tài khoản."
-          );
+          throw new Error("Phiên Spotify đã hết hạn. Hãy kết nối lại tài khoản.");
         }
 
         if (playResponse.status === 403) {
           throw new Error(
-            "Spotify không cho phép phát bài này hoặc thiếu quyền điều khiển phát nhạc."
+            "Spotify không cho phép phát bài này hoặc thiếu quyền điều khiển phát nhạc.",
           );
         }
 
         if (playResponse.status === 404) {
-          throw new Error(
-            "Spotify chưa nhận thiết bị phát. Hãy đợi vài giây rồi thử lại."
-          );
+          throw new Error("Spotify chưa nhận thiết bị phát. Hãy đợi vài giây rồi thử lại.");
         }
 
-        throw new Error(
-          "Spotify không thể phát bài hát này lúc này."
-        );
+        throw new Error("Spotify không thể phát bài hát này lúc này.");
       }
 
       setQueue(list ?? []);
@@ -556,7 +509,7 @@ export function SpotifyPlayerProvider({
 
       setPaused(false);
     },
-    [authorized, ready]
+    [authorized, ready],
   );
 
   const togglePlayback = useCallback(async () => {
@@ -566,36 +519,42 @@ export function SpotifyPlayerProvider({
     await playerRef.current.togglePlay();
   }, [currentTrack]);
 
-  const skipTrack = useCallback(async (direction: 1 | -1) => {
-    if (skipPending.current) return;
-    skipPending.current = true;
-    try {
-      if (queueIndex >= 0 && !nativeQueue) {
-        const target = queue[queueIndex + direction];
-        if (target) await playTrack(target, queue);
-      } else if (direction === 1) {
-        await playerRef.current?.nextTrack();
-      } else {
-        await playerRef.current?.previousTrack();
+  const skipTrack = useCallback(
+    async (direction: 1 | -1) => {
+      if (skipPending.current) return;
+      skipPending.current = true;
+      try {
+        if (queueIndex >= 0 && !nativeQueue) {
+          const target = queue[queueIndex + direction];
+          if (target) await playTrack(target, queue);
+        } else if (direction === 1) {
+          await playerRef.current?.nextTrack();
+        } else {
+          await playerRef.current?.previousTrack();
+        }
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Không chuyển được bài. Hãy thử lại.");
+      } finally {
+        skipPending.current = false;
       }
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Không chuyển được bài. Hãy thử lại.");
-    } finally {
-      skipPending.current = false;
-    }
-  }, [playTrack, queue, queueIndex, nativeQueue]);
+    },
+    [playTrack, queue, queueIndex, nativeQueue],
+  );
 
-  const enqueue = useCallback(async (uri: string) => {
-    const device = deviceIdRef.current;
-    if (!authorized || !device || !currentTrack) {
-      throw new Error("Hãy phát một bài trên website trước khi thêm bài vào danh sách chờ.");
-    }
-    const token = await getValidSpotifyAccessToken();
-    if (!token) throw new Error("Phiên Spotify đã hết hạn. Hãy kết nối lại.");
-    await addQueuedTrack(token, device, uri);
-    setNativeQueue(true);
-    setQueueRevision(value => value + 1);
-  }, [authorized, currentTrack]);
+  const enqueue = useCallback(
+    async (uri: string) => {
+      const device = deviceIdRef.current;
+      if (!authorized || !device || !currentTrack) {
+        throw new Error("Hãy phát một bài trên website trước khi thêm bài vào danh sách chờ.");
+      }
+      const token = await getValidSpotifyAccessToken();
+      if (!token) throw new Error("Phiên Spotify đã hết hạn. Hãy kết nối lại.");
+      await addQueuedTrack(token, device, uri);
+      setNativeQueue(true);
+      setQueueRevision((value) => value + 1);
+    },
+    [authorized, currentTrack],
+  );
 
   const nextTrack = useCallback(() => skipTrack(1), [skipTrack]);
   const previousTrack = useCallback(() => skipTrack(-1), [skipTrack]);
@@ -606,20 +565,12 @@ export function SpotifyPlayerProvider({
       const player = playerRef.current;
 
       if (!player || !ready || !currentTrack) {
-        throw new Error(
-          "Trình phát Spotify chưa sẵn sàng để tua."
-        );
+        throw new Error("Trình phát Spotify chưa sẵn sàng để tua.");
       }
 
-      const maxPosition = Math.max(
-        0,
-        duration || currentTrack.durationMs
-      );
+      const maxPosition = Math.max(0, duration || currentTrack.durationMs);
 
-      const targetPosition = Math.max(
-        0,
-        Math.min(Math.floor(positionMs), maxPosition)
-      );
+      const targetPosition = Math.max(0, Math.min(Math.floor(positionMs), maxPosition));
 
       try {
         await player.seek(targetPosition);
@@ -627,16 +578,12 @@ export function SpotifyPlayerProvider({
         setPosition(targetPosition);
         setError("");
       } catch {
-        setError(
-          "Không tua được bài hát Spotify. Hãy thử lại."
-        );
+        setError("Không tua được bài hát Spotify. Hãy thử lại.");
 
-        throw new Error(
-          "Không tua được bài hát Spotify."
-        );
+        throw new Error("Không tua được bài hát Spotify.");
       }
     },
-    [currentTrack, duration, ready]
+    [currentTrack, duration, ready],
   );
 
   const setVolume = useCallback((value: number) => {
@@ -646,9 +593,7 @@ export function SpotifyPlayerProvider({
 
     void playerRef.current
       ?.setVolume(safeValue)
-      .catch(() =>
-        setError("Không điều chỉnh được âm lượng Spotify.")
-      );
+      .catch(() => setError("Không điều chỉnh được âm lượng Spotify."));
   }, []);
 
   const value = useMemo<SpotifyPlayerContextValue>(
@@ -699,23 +644,17 @@ export function SpotifyPlayerProvider({
       previousTrack,
       seekTo,
       setVolume,
-    ]
+    ],
   );
 
-  return (
-    <SpotifyPlayerContext.Provider value={value}>
-      {children}
-    </SpotifyPlayerContext.Provider>
-  );
+  return <SpotifyPlayerContext.Provider value={value}>{children}</SpotifyPlayerContext.Provider>;
 }
 
 export function useSpotifyPlayer() {
   const context = useContext(SpotifyPlayerContext);
 
   if (!context) {
-    throw new Error(
-      "useSpotifyPlayer phải được sử dụng trong SpotifyPlayerProvider."
-    );
+    throw new Error("useSpotifyPlayer phải được sử dụng trong SpotifyPlayerProvider.");
   }
 
   return context;

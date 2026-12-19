@@ -1,4 +1,5 @@
 """TF-IDF/cosine over independent metadata, not Spotify/audio features."""
+
 from collections import Counter, defaultdict
 import math
 import unicodedata
@@ -10,6 +11,7 @@ from app.services.recommendation import artist_keys
 def content_tokens(item: dict) -> set[str]:
     def key(value):
         return " ".join(unicodedata.normalize("NFKC", str(value)).casefold().split())
+
     artist, album = key(item.get("artist") or ""), key(item.get("album") or "")
     tokens = {"artist:" + name for name in artist_keys(item.get("artist") or "")}
     if album:
@@ -36,29 +38,51 @@ def fit_content(items: list[dict], neighbors=50) -> dict:
     graph = {}
     # Bound similarity memory to a batch instead of allocating N x N for large vocabularies.
     for begin in range(0, len(items), 128):
-        similarities = matrix[begin:begin+128] @ matrix.T
+        similarities = matrix[begin : begin + 128] @ matrix.T
         for offset, scores in enumerate(similarities):
             row = begin + offset
             scores[row] = 0
             order = np.argsort(-scores, kind="stable")[:neighbors]
-            graph[str(ordered[row]["id"])] = [[str(ordered[index]["id"]), round(float(scores[index]), 6)]
-                                             for index in order if scores[index] > 0]
+            graph[str(ordered[row]["id"])] = [
+                [str(ordered[index]["id"]), round(float(scores[index]), 6)]
+                for index in order
+                if scores[index] > 0
+            ]
     return graph
 
 
 def catalog_content_graph(items: list[dict]):
     """Cache only public metadata, not personal preferences; include untrained/new tracks."""
-    signature=tuple(sorted((str(row["id"]),str(row.get("artist") or ""),str(row.get("album") or ""),
-                            str(row.get("language") or "other"),tuple(sorted(row.get("genres") or [])),
-                            tuple(sorted(row.get("moods") or [])),tuple(sorted(row.get("tags") or []))) for row in items))
+    signature = tuple(
+        sorted(
+            (
+                str(row["id"]),
+                str(row.get("artist") or ""),
+                str(row.get("album") or ""),
+                str(row.get("language") or "other"),
+                tuple(sorted(row.get("genres") or [])),
+                tuple(sorted(row.get("moods") or [])),
+                tuple(sorted(row.get("tags") or [])),
+            )
+            for row in items
+        )
+    )
     return _catalog_graph(signature)
 
 
 @lru_cache(maxsize=1)
 def _catalog_graph(signature):
     documents = {
-        key: content_tokens({"artist": artist, "album": album, "language": language,
-                             "genres": genres, "moods": moods, "tags": tags})
+        key: content_tokens(
+            {
+                "artist": artist,
+                "album": album,
+                "language": language,
+                "genres": genres,
+                "moods": moods,
+                "tags": tags,
+            }
+        )
         for key, artist, album, language, genres, moods, tags in signature
     }
     return ContentIndex(documents)
@@ -69,8 +93,10 @@ class ContentIndex:
 
     def __init__(self, documents):
         frequency = Counter(token for tokens in documents.values() for token in tokens)
-        idf = {token: math.log((1 + len(documents)) / (1 + count)) + 1
-               for token, count in frequency.items()}
+        idf = {
+            token: math.log((1 + len(documents)) / (1 + count)) + 1
+            for token, count in frequency.items()
+        }
         self.vectors = {}
         self.postings = defaultdict(list)
         for key, tokens in documents.items():
@@ -96,5 +122,9 @@ class ContentIndex:
             for candidate, other_weight in self.postings[token]:
                 if candidate != key:
                     scores[candidate] += weight * other_weight
-        return tuple(sorted(((candidate, round(score, 6)) for candidate, score in scores.items()),
-                            key=lambda row: (-row[1], row[0]))[:50])
+        return tuple(
+            sorted(
+                ((candidate, round(score, 6)) for candidate, score in scores.items()),
+                key=lambda row: (-row[1], row[0]),
+            )[:50]
+        )

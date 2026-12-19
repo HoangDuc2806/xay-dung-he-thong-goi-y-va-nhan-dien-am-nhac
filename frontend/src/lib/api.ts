@@ -3,7 +3,10 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000
 export type HealthResponse = { status: string; service: string };
 
 export class ApiError extends Error {
-  constructor(message: string, public status?: number) {
+  constructor(
+    message: string,
+    public status?: number,
+  ) {
     super(message);
   }
 }
@@ -20,7 +23,6 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
 }
 
 export const getHealth = (signal?: AbortSignal) => apiGet<HealthResponse>("/api/health", signal);
-
 
 export type RecognizedTrack = {
   reference_track_id?: string | null;
@@ -61,7 +63,8 @@ export type RecognitionStatus = {
 
 export async function getRecognitionStatus(token: string): Promise<RecognitionStatus> {
   const response = await fetch(`${API_URL}/api/identify/status`, {
-    headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
   });
   if (!response.ok) throw new ApiError("Không kiểm tra được cấu hình nhận diện.", response.status);
   return response.json();
@@ -78,19 +81,36 @@ export type LocalRecognitionTrack = {
   source_excerpt_start_seconds?: number | null;
   reference_coverage?: "full_recording" | null;
 };
-export async function listLocalRecognitionCatalog(token: string, method: "landmark" | "audio_embedding" = "landmark", preloadEmbedding = false): Promise<{items:LocalRecognitionTrack[]}> {
-  const response=await fetch(`${API_URL}/api/identify/local-catalog?method=${method}${preloadEmbedding ? "&preload_embedding=true" : ""}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
-  if(!response.ok) throw new ApiError("Chưa đọc được kho thử nghiệm nội bộ.",response.status);
+export async function listLocalRecognitionCatalog(
+  token: string,
+  method: "landmark" | "audio_embedding" = "landmark",
+  preloadEmbedding = false,
+): Promise<{ items: LocalRecognitionTrack[] }> {
+  const response = await fetch(
+    `${API_URL}/api/identify/local-catalog?method=${method}${preloadEmbedding ? "&preload_embedding=true" : ""}`,
+    { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" },
+  );
+  if (!response.ok) throw new ApiError("Chưa đọc được kho thử nghiệm nội bộ.", response.status);
   return response.json();
 }
 
 export type LocalComparisonResponse = {
   history_saved?: boolean | null;
   duration_seconds: number;
-  results: { method: "landmark" | "mfcc_dtw" | "audio_embedding"; track_id: string | null; track: RecognizedTrack | null; elapsed_ms: number }[];
+  results: {
+    method: "landmark" | "mfcc_dtw" | "audio_embedding";
+    track_id: string | null;
+    track: RecognizedTrack | null;
+    elapsed_ms: number;
+  }[];
 };
 
-async function uploadRecognition<T>(path: string, file: File, accessToken: string, signal?: AbortSignal): Promise<T> {
+async function uploadRecognition<T>(
+  path: string,
+  file: File,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<T> {
   const form = new FormData();
   form.append("file", file, file.name);
 
@@ -108,21 +128,37 @@ async function uploadRecognition<T>(path: string, file: File, accessToken: strin
   }
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { message?: string }; detail?: string } | null;
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+      detail?: string;
+    } | null;
     const message = body?.error?.message ?? body?.detail ?? "Không thể nhận diện âm thanh.";
     throw new ApiError(message, response.status);
   }
   return (await response.json()) as T;
 }
 
-export function identifyAudio(file: File, accessToken: string, signal?: AbortSignal, method: "configured" | "landmark" | "mfcc_dtw" | "audio_embedding" = "configured") {
-  return uploadRecognition<MusicRecognitionResponse>(method === "configured" ? "" : `/local?method=${method}&save_history=true`, file, accessToken, signal);
+export function identifyAudio(
+  file: File,
+  accessToken: string,
+  signal?: AbortSignal,
+  method: "configured" | "landmark" | "mfcc_dtw" | "audio_embedding" = "configured",
+) {
+  return uploadRecognition<MusicRecognitionResponse>(
+    method === "configured" ? "" : `/local?method=${method}&save_history=true`,
+    file,
+    accessToken,
+    signal,
+  );
 }
 
-export function compareLocalRecognition(file: File, accessToken: string, includeEmbedding=false) {
-  return uploadRecognition<LocalComparisonResponse>(`/local/compare?save_history=true${includeEmbedding ? "&include_embedding=true" : ""}`, file, accessToken);
+export function compareLocalRecognition(file: File, accessToken: string, includeEmbedding = false) {
+  return uploadRecognition<LocalComparisonResponse>(
+    `/local/compare?save_history=true${includeEmbedding ? "&include_embedding=true" : ""}`,
+    file,
+    accessToken,
+  );
 }
-
 
 export type SpotifyTrack = {
   id: string;
@@ -147,8 +183,17 @@ export type SpotifySearchResponse = {
   total: number | null;
 };
 
-export async function searchSpotifyTracks(query: string, signal?: AbortSignal, offset=0): Promise<SpotifySearchResponse> {
-  const params = new URLSearchParams({ q: query, limit: "10", market: "VN", offset: String(offset) });
+export async function searchSpotifyTracks(
+  query: string,
+  signal?: AbortSignal,
+  offset = 0,
+): Promise<SpotifySearchResponse> {
+  const params = new URLSearchParams({
+    q: query,
+    limit: "10",
+    market: "VN",
+    offset: String(offset),
+  });
   let response: Response;
   try {
     response = await fetch(`${API_URL}/api/spotify/search?${params.toString()}`, {
@@ -159,29 +204,65 @@ export async function searchSpotifyTracks(query: string, signal?: AbortSignal, o
     throw new ApiError("Không kết nối được máy chủ tìm kiếm Spotify.");
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { message?: string }; detail?: string } | null;
-    throw new ApiError(body?.error?.message ?? body?.detail ?? "Không tìm kiếm được trên Spotify.", response.status);
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+      detail?: string;
+    } | null;
+    throw new ApiError(
+      body?.error?.message ?? body?.detail ?? "Không tìm kiếm được trên Spotify.",
+      response.status,
+    );
   }
   return (await response.json()) as SpotifySearchResponse;
 }
 
-
 export type SpotifyNowPlayingResponse = {
-  status: "playing"|"paused"|"not_playing";
-  track: null | {id:string|null; name:string; artists:string[]; album:string|null; image_url:string|null; spotify_url:string|null; duration_ms:number|null};
+  status: "playing" | "paused" | "not_playing";
+  track: null | {
+    id: string | null;
+    name: string;
+    artists: string[];
+    album: string | null;
+    image_url: string | null;
+    spotify_url: string | null;
+    duration_ms: number | null;
+  };
 };
-export async function fetchSpotifyNowPlaying(supabaseToken:string, spotifyToken:string):Promise<SpotifyNowPlayingResponse>{
-  const response=await fetch(`${API_URL}/api/spotify/now-playing`,{
-    headers:{"Authorization":`Bearer ${supabaseToken}`,"X-Spotify-Access-Token":spotifyToken},cache:"no-store",
+export async function fetchSpotifyNowPlaying(
+  supabaseToken: string,
+  spotifyToken: string,
+): Promise<SpotifyNowPlayingResponse> {
+  const response = await fetch(`${API_URL}/api/spotify/now-playing`, {
+    headers: { Authorization: `Bearer ${supabaseToken}`, "X-Spotify-Access-Token": spotifyToken },
+    cache: "no-store",
   });
-  if(!response.ok){
-    const value=await response.json().catch(()=>null) as {error?:{message?:string}}|null;
-    throw new ApiError(value?.error?.message||"Không lấy được bài đang phát trên Spotify.",response.status);
+  if (!response.ok) {
+    const value = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    throw new ApiError(
+      value?.error?.message || "Không lấy được bài đang phát trên Spotify.",
+      response.status,
+    );
   }
   return response.json() as Promise<SpotifyNowPlayingResponse>;
 }
-export async function listRecognitionHistory(token:string):Promise<Array<{id:string;status:string;duration_seconds:number;results:RecognizedTrack[];created_at:string;methods?:LocalComparisonResponse["results"]}>>{
-  const response=await fetch(`${API_URL}/api/identify/history`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
-  if(!response.ok)throw new ApiError("Không tải được lịch sử nhận diện.",response.status);
+export async function listRecognitionHistory(
+  token: string,
+): Promise<
+  Array<{
+    id: string;
+    status: string;
+    duration_seconds: number;
+    results: RecognizedTrack[];
+    created_at: string;
+    methods?: LocalComparisonResponse["results"];
+  }>
+> {
+  const response = await fetch(`${API_URL}/api/identify/history`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new ApiError("Không tải được lịch sử nhận diện.", response.status);
   return response.json();
 }

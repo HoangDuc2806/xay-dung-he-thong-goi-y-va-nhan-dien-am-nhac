@@ -18,5 +18,15 @@ export default function SpotifyConnectRedirectPage() {
     });
   }, []);
 
-  return <section className="mx-auto max-w-xl rounded-2xl border border-ink-700 bg-ink-900 p-6"><h1 className="text-xl font-bold">Kết nối Spotify</h1><p role="status" className="mt-3 text-sm text-mist-300">{message}</p><Link href="/search" className="mt-5 inline-block text-sm text-lime-400 hover:underline">Quay lại tìm kiếm</Link></section>;
+  return (
+    <section className="mx-auto max-w-xl rounded-2xl border border-ink-700 bg-ink-900 p-6">
+      <h1 className="text-xl font-bold">Kết nối Spotify</h1>
+      <p role="status" className="mt-3 text-sm text-mist-300">
+        {message}
+      </p>
+      <Link href="/search" className="mt-5 inline-block text-sm text-lime-400 hover:underline">
+        Quay lại tìm kiếm
+      </Link>
+    </section>
+  );
 }

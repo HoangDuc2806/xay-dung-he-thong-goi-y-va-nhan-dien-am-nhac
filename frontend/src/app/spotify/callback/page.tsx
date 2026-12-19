@@ -29,8 +29,25 @@ export default function SpotifyCallbackPage() {
   return (
     <section className="mx-auto max-w-xl rounded-2xl border border-ink-700 bg-ink-900 p-6 sm:p-8">
       <h1 className="text-2xl font-bold">Kết nối Spotify</h1>
-      <p role={failed ? "alert" : "status"} className={`mt-3 text-sm leading-relaxed ${failed ? "text-red-300" : "text-mist-300"}`}>{message}</p>
-      {failed && <div className="mt-5 flex flex-wrap gap-3"><Link href="/search" className="rounded-xl bg-lime-400 px-4 py-2 text-sm font-semibold text-ink-950">Về tìm kiếm nhạc</Link><Link href="/" className="rounded-xl border border-ink-600 px-4 py-2 text-sm">Trang chủ</Link></div>}
+      <p
+        role={failed ? "alert" : "status"}
+        className={`mt-3 text-sm leading-relaxed ${failed ? "text-red-300" : "text-mist-300"}`}
+      >
+        {message}
+      </p>
+      {failed && (
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/search"
+            className="rounded-xl bg-lime-400 px-4 py-2 text-sm font-semibold text-ink-950"
+          >
+            Về tìm kiếm nhạc
+          </Link>
+          <Link href="/" className="rounded-xl border border-ink-600 px-4 py-2 text-sm">
+            Trang chủ
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

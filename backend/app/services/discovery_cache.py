@@ -40,8 +40,10 @@ def _connect(path: Path):
 
 def cached_lookup(path: Path, key: str) -> LookupResult | None:
     with _connect(path) as db:
-        row = db.execute("SELECT status, items FROM metadata_lookups WHERE lookup_key = ? AND expires_at > ?",
-                         (key, time())).fetchone()
+        row = db.execute(
+            "SELECT status, items FROM metadata_lookups WHERE lookup_key = ? AND expires_at > ?",
+            (key, time()),
+        ).fetchone()
     return LookupResult(row[0], json.loads(row[1])) if row else None
 
 
@@ -52,27 +54,49 @@ def remember_lookup(path: Path, key: str, result: LookupResult) -> None:
         db.execute("BEGIN IMMEDIATE")
         items = []
         for item in result.items:
-            previous = db.execute("SELECT metadata FROM discovered_tracks WHERE id = ?", (item["id"],)).fetchone()
+            previous = db.execute(
+                "SELECT metadata FROM discovered_tracks WHERE id = ?", (item["id"],)
+            ).fetchone()
             if previous:
                 item = _with_aliases(item, json.loads(previous[0]))
             items.append(item)
-        db.executemany("INSERT INTO discovered_tracks VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET metadata = excluded.metadata, added_at = excluded.added_at",
-                       [(item["id"], json.dumps(item, ensure_ascii=False), now) for item in items])
+        db.executemany(
+            "INSERT INTO discovered_tracks VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET metadata = excluded.metadata, added_at = excluded.added_at",
+            [(item["id"], json.dumps(item, ensure_ascii=False), now) for item in items],
+        )
         db.execute("DELETE FROM metadata_lookups WHERE expires_at <= ?", (now,))
-        db.execute("INSERT OR REPLACE INTO metadata_lookups VALUES (?, ?, ?, ?)",
-                   (key, result.status, json.dumps(items, ensure_ascii=False), now + lifetime[result.status]))
+        db.execute(
+            "INSERT OR REPLACE INTO metadata_lookups VALUES (?, ?, ?, ?)",
+            (
+                key,
+                result.status,
+                json.dumps(items, ensure_ascii=False),
+                now + lifetime[result.status],
+            ),
+        )
 
 
-def local_profile(path: Path, user_id: str, required_track_id: str | None = None) -> tuple[list[dict], list[dict]]:
+def local_profile(
+    path: Path, user_id: str, required_track_id: str | None = None
+) -> tuple[list[dict], list[dict]]:
     if not path.is_file():
         return [], []
     with _connect(path) as db:
-        recent = db.execute("SELECT id, metadata FROM discovered_tracks ORDER BY added_at DESC, id LIMIT 600").fetchall()
-        own = db.execute("""SELECT t.id, t.metadata, f.action FROM discovered_feedback AS f
+        recent = db.execute(
+            "SELECT id, metadata FROM discovered_tracks ORDER BY added_at DESC, id LIMIT 600"
+        ).fetchall()
+        own = db.execute(
+            """SELECT t.id, t.metadata, f.action FROM discovered_feedback AS f
                             JOIN discovered_tracks AS t ON t.id = f.track_id
-                            WHERE f.user_id = ? ORDER BY f.updated_at DESC LIMIT 1000""", (user_id,)).fetchall()
+                            WHERE f.user_id = ? ORDER BY f.updated_at DESC LIMIT 1000""",
+            (user_id,),
+        ).fetchall()
         if required_track_id is not None:
-            recent.extend(db.execute("SELECT id, metadata FROM discovered_tracks WHERE id = ?", (required_track_id,)).fetchall())
+            recent.extend(
+                db.execute(
+                    "SELECT id, metadata FROM discovered_tracks WHERE id = ?", (required_track_id,)
+                ).fetchall()
+            )
     tracks = {key: json.loads(metadata) for key, metadata in recent}
     tracks.update((key, json.loads(metadata)) for key, metadata, _ in own)
     return list(tracks.values()), [{"track_id": key, "action": action} for key, _, action in own]
@@ -82,16 +106,20 @@ def store_feedback(path: Path, user_id: str, track_id: str, action: str) -> bool
     if not path.is_file():
         return False
     with _connect(path) as db:
-        result = db.execute("""INSERT INTO discovered_feedback(user_id, track_id, action, updated_at)
+        result = db.execute(
+            """INSERT INTO discovered_feedback(user_id, track_id, action, updated_at)
                                SELECT ?, id, ?, ? FROM discovered_tracks WHERE id = ?
                                ON CONFLICT(user_id, track_id) DO UPDATE SET
                                    action = excluded.action, updated_at = excluded.updated_at""",
-                            (user_id, action, time(), track_id))
+            (user_id, action, time(), track_id),
+        )
         return result.rowcount == 1
 
 
 def _with_aliases(entry: dict, other: dict) -> dict:
-    names = sorted(set(entry.get("artist_alias_keys", [])) | set(other.get("artist_alias_keys", [])))
+    names = sorted(
+        set(entry.get("artist_alias_keys", [])) | set(other.get("artist_alias_keys", []))
+    )
     return {**entry, "artist_alias_keys": names} if names else entry
 
 

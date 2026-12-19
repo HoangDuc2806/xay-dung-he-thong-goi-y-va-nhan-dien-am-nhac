@@ -1,4 +1,5 @@
 """Client PostgREST dùng access token của user; không dùng service-role key."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -57,7 +58,9 @@ class SupabaseRestClient:
                 return None
 
         if response.status_code == 401:
-            raise HTTPException(status_code=401, detail="Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
+            raise HTTPException(
+                status_code=401, detail="Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+            )
         if response.status_code == 403:
             raise HTTPException(status_code=403, detail="Bạn không có quyền truy cập dữ liệu này.")
         if response.status_code == 404:

@@ -1,8 +1,13 @@
 """Signal-level regression tests; no API key, database or licensed audio needed."""
+
 import wave
 import numpy as np
 import pytest
-from app.services.landmark_fingerprint import fingerprint_wav, offset_vote_matches, sample_query_points
+from app.services.landmark_fingerprint import (
+    fingerprint_wav,
+    offset_vote_matches,
+    sample_query_points,
+)
 
 
 def write_wav(path, samples, rate=11025):
@@ -32,14 +37,17 @@ def test_recognizes_unaligned_excerpt_with_noise_and_lower_volume(tmp_path, offs
     write_wav(reference, original)
     write_wav(other, melody(87))
     begin = int(offset * 11025)
-    excerpt = original[begin:begin + 8 * 11025] * 0.55
+    excerpt = original[begin : begin + 8 * 11025] * 0.55
     excerpt += np.random.default_rng(8).normal(0, 250, len(excerpt))
     write_wav(clip, excerpt)
     points = sample_query_points(fingerprint_wav(clip))
-    result = offset_vote_matches(points, {
-        "correct": fingerprint_wav(reference, max_points=100000),
-        "other": fingerprint_wav(other, max_points=100000),
-    })
+    result = offset_vote_matches(
+        points,
+        {
+            "correct": fingerprint_wav(reference, max_points=100000),
+            "other": fingerprint_wav(other, max_points=100000),
+        },
+    )
     assert result and result[0][0] == "correct"
     assert result[0][1] >= 12 and result[0][2] >= 0.05
 
@@ -76,23 +84,30 @@ def test_vote_buckets_keep_negative_offsets_track_ties_and_one_vote_per_hash():
     early = [(key, time - 63) for key, time in query]
     late = [(key, time + 63) for key, time in query]
     assert offset_vote_matches(query + query, {"first": early * 2, "second": late}) == [
-        ("first", 16, 0.5), ("second", 16, 0.5)]
+        ("first", 16, 0.5),
+        ("second", 16, 0.5),
+    ]
 
 
 def test_saved_postings_match_original_and_stale_cache_is_ignored(tmp_path):
     import json
     from app.services.local_recognition import build_posting_cache, load_references, _mapped_index
+
     path = tmp_path / "classic.npz"
     tracks = [{"id": "song"}]
     points = [(str(i), i * 80) for i in range(20)]
-    np.savez(path, metadata=json.dumps({"version": 1, "tracks": tracks}),
-             hashes_0=[key for key, _ in points], offsets_0=[time for _, time in points],
-             mfcc_0=np.ones((9, 13)))
+    np.savez(
+        path,
+        metadata=json.dumps({"version": 1, "tracks": tracks}),
+        hashes_0=[key for key, _ in points],
+        offsets_0=[time for _, time in points],
+        mfcc_0=np.ones((9, 13)),
+    )
     expected = load_references(path).landmark_index.match(points)
     build_posting_cache(path)
     stamp = path.stat().st_mtime_ns
     assert _mapped_index(path, stamp, tracks).match(points) == expected
-    assert _mapped_index(path, stamp+1, tracks) is None
+    assert _mapped_index(path, stamp + 1, tracks) is None
 
 
 def test_query_sampling_is_bounded_and_spans_clip():
