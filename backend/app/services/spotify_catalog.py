@@ -8,6 +8,11 @@ import httpx
 from fastapi import HTTPException
 
 from app.core.config import Settings
+from app.core.limits import TTLCache
+
+# Kết quả tìm kiếm công khai giống nhau giữa nhiều người dùng nên cache ngắn hạn
+# để giảm số lần gọi Spotify (mỗi lần mở trang Khám phá có thể gọi tới 10 lượt).
+_SEARCH_CACHE: TTLCache[dict[str, Any]] = TTLCache(ttl=300, max_items=512)
 
 _TOKEN: str | None = None
 _TOKEN_EXPIRES_AT = 0.0
@@ -81,6 +86,10 @@ async def search_spotify_tracks(query: str, limit: int, market: str, settings: S
     query = query.strip()
     if not query:
         return {"items": [], "next_offset": None, "total": 0}
+    cache_key = (query.casefold(), limit, market, offset)
+    cached = _SEARCH_CACHE.get(cache_key)
+    if cached is not None:
+        return {**cached, "items": list(cached["items"])}
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             token = await _get_access_token(client, settings)
@@ -113,5 +122,7 @@ async def search_spotify_tracks(query: str, limit: int, market: str, settings: S
     tracks = [track for item in items if isinstance(item, dict) if (track := _normalise_track(item)) is not None]
     next_offset = offset + limit if page.get("next") and offset + limit <= 1000 else None
     total = page.get("total")
-    return {"items": tracks, "next_offset": next_offset,
-            "total": total if isinstance(total,int) and total >= 0 else None}
+    result = {"items": tracks, "next_offset": next_offset,
+              "total": total if isinstance(total,int) and total >= 0 else None}
+    _SEARCH_CACHE.put(cache_key, result)
+    return {**result, "items": list(tracks)}

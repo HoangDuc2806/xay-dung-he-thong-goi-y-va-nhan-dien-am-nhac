@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     # Spotify catalog search (server-side only; never expose client secret to frontend).
     spotify_client_id: str = ""
     spotify_client_secret: str = ""
+    # Giới hạn yêu cầu/phút cho mỗi IP với /api/spotify/search (0 = tắt).
+    spotify_search_rate_limit_per_minute: int = 120
+    # Chỉ bật khi backend nằm sau reverse proxy đáng tin cậy (Render, Railway, Nginx...).
+    rate_limit_trust_forwarded_for: bool = False
     recommendation_model_path: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "recommender.json")
     discovery_cache_path: Path | None = Path(__file__).resolve().parents[2] / "data" / "discovery.sqlite3"
     recognition_local_bundle: str = str(Path(__file__).resolve().parents[2] / "artifacts" / "local_recognition.npz")
